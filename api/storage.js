@@ -52,7 +52,7 @@ export class SupabaseStorage {
     return data;
   }
 
-  async updatePrayerCompleted(id, completed) {
+  async updatePrayerCompleted(id, completed, userId) {
     const client = this.ensureSupabase();
     const { data, error } = await client
       .from('prayers')
@@ -61,6 +61,7 @@ export class SupabaseStorage {
         completed_at: completed ? new Date().toISOString() : null
       })
       .eq('id', id)
+      .eq('user_id', userId)
       .select()
       .single();
 

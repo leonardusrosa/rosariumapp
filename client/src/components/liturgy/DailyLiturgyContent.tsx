@@ -53,7 +53,10 @@ export default function DailyLiturgyContent() {
           <p className="text-parchment/70 font-inter text-sm">
             {error?.message || 'Não foi possível carregar os textos litúrgicos para esta data.'}
           </p>
-          <div className="flex justify-center gap-3 pt-4">
+          <p className="text-sm font-inter">
+            <a className="text-ancient-gold underline underline-offset-4" href={`https://irmandadedocarmo.org/${selectedDate.replaceAll('-', '/')}/liturgia-diaria-${selectedDate.split('-').reverse().join('-')}/`} target="_blank" rel="noopener noreferrer">Consultar diretamente na Irmandade do Carmo</a>
+          </p>
+          <div className="flex justify-center gap-3 pt-4 flex-wrap">
             <Button
               variant="outline"
               size="sm"

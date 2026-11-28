@@ -7,7 +7,7 @@ export interface IStorage {
   // Prayer methods
   getUserPrayers(userId: string): Promise<Prayer[]>;
   createPrayer(prayer: InsertPrayer): Promise<Prayer>;
-  updatePrayerCompleted(id: number, completed: boolean): Promise<Prayer | undefined>;
+  updatePrayerCompleted(id: number, completed: boolean, userId: string): Promise<Prayer | undefined>;
   
   // Intention methods
   getUserIntentions(userId: string): Promise<Intention[]>;
@@ -68,9 +68,9 @@ export class MemStorage implements IStorage {
     return prayer;
   }
 
-  async updatePrayerCompleted(id: number, completed: boolean): Promise<Prayer | undefined> {
+  async updatePrayerCompleted(id: number, completed: boolean, userId: string): Promise<Prayer | undefined> {
     const prayer = this.prayers.get(id);
-    if (!prayer) return undefined;
+    if (!prayer || prayer.userId !== userId) return undefined;
     
     const updatedPrayer = {
       ...prayer,
@@ -212,14 +212,14 @@ export class PostgreSQLStorage implements IStorage {
     return result[0];
   }
 
-  async updatePrayerCompleted(id: number, completed: boolean): Promise<Prayer | undefined> {
+  async updatePrayerCompleted(id: number, completed: boolean, userId: string): Promise<Prayer | undefined> {
     const result = await this.db
       .update(prayers)
       .set({ 
         completed, 
         completedAt: completed ? new Date() : null 
       })
-      .where(eq(prayers.id, id))
+      .where(and(eq(prayers.id, id), eq(prayers.userId, userId)))
       .returning();
     
     return result[0];

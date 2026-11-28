@@ -37,7 +37,7 @@ export class SupabaseStorage implements IStorage {
     return data;
   }
 
-  async updatePrayerCompleted(id: number, completed: boolean): Promise<Prayer | undefined> {
+  async updatePrayerCompleted(id: number, completed: boolean, userId: string): Promise<Prayer | undefined> {
     const client = this.ensureSupabase();
     const { data, error } = await client
       .from('prayers')
@@ -46,6 +46,7 @@ export class SupabaseStorage implements IStorage {
         completed_at: completed ? new Date().toISOString() : null
       })
       .eq('id', id)
+      .eq('user_id', userId)
       .select()
       .single();
 

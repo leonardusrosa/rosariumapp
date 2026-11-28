@@ -270,6 +270,13 @@ export default function DailyPrayersContent() {
               <p><span className="font-semibold text-ancient-gold">Bênção.</span> O Senhor nos abençoe (faz-se o sinal da Cruz), nos preserve de todo o mal e nos conduza à vida eterna.</p>
               <p>E as almas dos fiéis defuntos, pela misericórdia de Deus, descansem em paz.</p>
               <Response kind="R.">Amém.</Response>
+              <Response kind="V.">Descanso eterno, dai-lhes, Senhor.</Response>
+              <Response kind="R.">E a luz perpétua os ilumine.</Response>
+              <Response kind="V.">Descansem em paz.</Response>
+              <Response kind="R.">Amém.</Response>
+              {/* Redação tradicional já presente no histórico; conferir com o exemplar de Dom Beda. */}
+              <p><span className="font-semibold text-ancient-gold">Oremos.</span> Ó Deus, que perdoais aos pecadores e desejais a salvação dos homens, nós imploramos a vossa clemência, por intercessão da Bem-aventurada sempre Virgem Maria e de todos os vossos Santos, em favor dos nossos irmãos, parentes e benfeitores que saíram deste mundo, a fim de que alcancem a bem-aventurança eterna. Por Nosso Senhor Jesus Cristo.</p>
+              <Response kind="R.">Amém.</Response>
             </PrayerBlock>
 
             <PrayerBlock title={paschalTime ? "Regina Caeli" : "Angelus"} textClassName={textClassName} note={paschalTime ? "No Tempo Pascal, o Regina Caeli substitui o Angelus." : "A edição do missal registra indulgências ligadas à recitação devota do Angelus."}>

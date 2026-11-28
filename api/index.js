@@ -1,7 +1,8 @@
 // Vercel serverless function for all API routes
 import { storage } from './storage.js';
-import { fetchDailyLiturgy } from './liturgyHandler.js';
+import { fetchDailyLiturgy, isValidLiturgyDate } from './liturgyHandler.js';
 import { z } from 'zod';
+import { authenticate, owns, signInByUsername } from './requestAuth.js';
 
 // Define schemas directly for Vercel
 const insertPrayerSchema = z.object({
@@ -41,24 +42,39 @@ export default async function handler(req, res) {
     return res.status(200).end();
   }
 
-  const { url, method } = req;
+  const { method } = req;
+  const url = new URL(req.url, "http://localhost").pathname;
   
   // Debug logging for Vercel
   console.log(`[Vercel API] ${method} ${url}`);
   
   try {
     // Liturgy route
-    if (url.startsWith('/api/liturgy') && method === 'GET') {
-      const parsedUrl = new URL(url, `http://${req.headers.host || 'localhost'}`);
+    if (url === '/api/liturgy' && method === 'GET') {
+      const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
       const dateParam = parsedUrl.searchParams.get('date') || new Date().toISOString().split('T')[0];
+      res.setHeader('Cache-Control', 'no-store');
+      if (!isValidLiturgyDate(dateParam)) return res.status(400).json({ message: 'Data litúrgica inválida.' });
       const liturgy = await fetchDailyLiturgy(dateParam);
-      res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=43200');
+      if (!liturgy?.sections.length) return res.status(503).json({ message: 'Não foi possível obter o Próprio desta data. Tente novamente.' });
+      res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600');
       return res.json(liturgy);
     }
 
+    res.setHeader('Cache-Control', 'private, no-store');
+    if (url === '/api/auth/username-login' && method === 'POST') {
+      const session = await signInByUsername(storage, req.body?.username, req.body?.password);
+      return session ? res.json(session) : res.status(401).json({message:'Usuário ou senha inválidos.'});
+    }
+    if (url.startsWith('/api/auth/')) return res.status(404).json({message:'Not found'});
+    const authUser = await authenticate(req.headers);
+    if (!authUser) return res.status(401).json({message:'Unauthorized'});
+    const claimed = method === 'GET' && /^\/api\/(prayers|intentions|custom-prayers)\/[^/]+$/.test(url)
+      ? url.split('/').pop() : req.body?.userId;
+    if (claimed !== undefined && !owns(authUser, claimed)) return res.status(403).json({message:'Forbidden'});
     // Prayer routes
-    if (url.match(/\/api\/prayers\/[^\/]+$/) && method === 'GET') {
-      const userId = url.split('/').pop();
+    if (url.match(/^\/api\/prayers\/[^\/]+$/) && method === 'GET') {
+      const userId = authUser.id;
       const prayers = await storage.getUserPrayers(userId);
       return res.json(prayers);
     }
@@ -69,10 +85,10 @@ export default async function handler(req, res) {
       return res.json(prayer);
     }
     
-    if (url.match(/\/api\/prayers\/\d+$/) && method === 'PATCH') {
+    if (url.match(/^\/api\/prayers\/\d+$/) && method === 'PATCH') {
       const id = parseInt(url.split('/').pop());
-      const { completed } = req.body;
-      const prayer = await storage.updatePrayerCompleted(id, completed);
+      const { completed } = z.object({completed:z.boolean()}).parse(req.body);
+      const prayer = await storage.updatePrayerCompleted(id, completed, authUser.id);
       
       if (!prayer) {
         return res.status(404).json({ message: "Prayer not found" });
@@ -82,8 +98,8 @@ export default async function handler(req, res) {
     }
     
     // Intention routes
-    if (url.match(/\/api\/intentions\/[^\/]+$/) && method === 'GET') {
-      const userId = url.split('/').pop();
+    if (url.match(/^\/api\/intentions\/[^\/]+$/) && method === 'GET') {
+      const userId = authUser.id;
       const intentions = await storage.getUserIntentions(userId);
       return res.json(intentions);
     }
@@ -94,9 +110,9 @@ export default async function handler(req, res) {
       return res.json(intention);
     }
     
-    if (url.match(/\/api\/intentions\/\d+$/) && method === 'DELETE') {
+    if (url.match(/^\/api\/intentions\/\d+$/) && method === 'DELETE') {
       const id = parseInt(url.split('/').pop());
-      const { userId } = req.body;
+      const userId = authUser.id;
       const deleted = await storage.deleteIntention(id, userId);
       
       if (!deleted) {
@@ -107,8 +123,8 @@ export default async function handler(req, res) {
     }
     
     // Custom Prayer routes
-    if (url.match(/\/api\/custom-prayers\/[^\/]+$/) && method === 'GET') {
-      const userId = url.split('/').pop();
+    if (url.match(/^\/api\/custom-prayers\/[^\/]+$/) && method === 'GET') {
+      const userId = authUser.id;
       const customPrayers = await storage.getUserCustomPrayers(userId);
       return res.json(customPrayers);
     }
@@ -119,9 +135,11 @@ export default async function handler(req, res) {
       return res.json(prayer);
     }
     
-    if (url.match(/\/api\/custom-prayers\/\d+$/) && method === 'PATCH') {
+    if (url.match(/^\/api\/custom-prayers\/\d+$/) && method === 'PATCH') {
       const id = parseInt(url.split('/').pop());
-      const { userId, ...updates } = req.body;
+      const { title, content, section, isActive } = req.body;
+      const updates = insertCustomPrayerSchema.omit({ userId: true }).partial().parse({ title, content, section, isActive });
+      const userId = authUser.id;
       const prayer = await storage.updateCustomPrayer(id, userId, updates);
       
       if (!prayer) {
@@ -131,9 +149,9 @@ export default async function handler(req, res) {
       return res.json(prayer);
     }
     
-    if (url.match(/\/api\/custom-prayers\/\d+$/) && method === 'DELETE') {
+    if (url.match(/^\/api\/custom-prayers\/\d+$/) && method === 'DELETE') {
       const id = parseInt(url.split('/').pop());
-      const { userId } = req.body;
+      const userId = authUser.id;
       const deleted = await storage.deleteCustomPrayer(id, userId);
       
       if (!deleted) {
@@ -146,53 +164,39 @@ export default async function handler(req, res) {
     // User Profile Routes
     if (url === '/api/user-profiles' && method === 'POST') {
       const profileData = insertUserProfileSchema.parse(req.body);
+      if (!owns(authUser, profileData.userId) || authUser.email !== profileData.email) return res.status(403).json({message:'Forbidden'});
       const profile = await storage.createUserProfile(profileData);
       return res.json(profile);
     }
     
-    if (url.match(/\/api\/user-profiles\/username\/[^\/]+$/) && method === 'GET') {
+    if (url.match(/^\/api\/user-profiles\/username\/[^\/]+$/) && method === 'GET') {
       const username = url.split('/').pop();
       const profile = await storage.getUserProfileByUsername(username);
       
-      if (!profile) {
+      if (!profile || !owns(authUser, profile.user_id ?? profile.userId)) {
         return res.status(404).json({ message: "Profile not found" });
       }
       
       return res.json(profile);
     }
     
-    if (url.match(/\/api\/user-profiles\/email\/[^\/]+$/) && method === 'GET') {
+    if (url.match(/^\/api\/user-profiles\/email\/[^\/]+$/) && method === 'GET') {
       const email = url.split('/').pop();
       const profile = await storage.getUserProfileByEmail(email);
       
-      if (!profile) {
+      if (!profile || !owns(authUser, profile.user_id ?? profile.userId)) {
         return res.status(404).json({ message: "Profile not found" });
       }
       
       return res.json(profile);
     }
     
-    // Email lookup route for username login - THIS IS THE MISSING ROUTE
-    if (url.includes('/api/auth/email-by-username/') && method === 'GET') {
-      const urlParts = url.split('/');
-      const username = urlParts[urlParts.length - 1];
-      console.log(`Looking up email for username: ${username}`);
-      const profile = await storage.getUserProfileByUsername(username);
-      console.log(`Profile found:`, profile ? 'yes' : 'no');
-      
-      if (!profile) {
-        return res.status(404).json({ message: "User not found" });
-      }
-      
-      return res.json({ email: profile.email });
-    }
-
     // Default response for unmatched routes
     console.log(`[Vercel API] Route not found: ${method} ${url}`);
     return res.status(404).json({ message: 'Not Found', url, method });
     
   } catch (error) {
-    console.error('API Error:', error);
-    return res.status(500).json({ message: 'Internal Server Error', error: String(error) });
+    console.error('API request failed:', error?.code || error?.name || 'unknown');
+    return res.status(500).json({ message: 'Internal Server Error' });
   }
 }
