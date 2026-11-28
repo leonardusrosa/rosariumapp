@@ -2,6 +2,7 @@ import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { deflateSync } from 'node:zlib';
 import { join } from 'node:path';
+import { isMysteryBuildAsset } from './mystery-images.mjs';
 
 const root = 'dist/public';
 const icons = join(root, 'icons');
@@ -38,10 +39,13 @@ function icon(size) {
   return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',head),chunk('IDAT',deflateSync(pixels)),chunk('IEND',Buffer.alloc(0))]);
 }
 for (const size of [192,512]) await writeFile(join(icons,'rosarium-'+size+'.png'),icon(size));
-const assets = (await readdir(join(root,'assets'))).filter(n => /\.(?:js|css|woff2?)$/i.test(n)).sort().map(n => '/assets/'+n);
+const names = await readdir(join(root,'assets'));
+const mysteryAssets = names.filter(isMysteryBuildAsset);
+if (mysteryAssets.length !== 15) throw new Error(`Expected 15 compiled mystery paintings, found ${mysteryAssets.length}`);
+const assets = names.filter(n => /\.(?:js|css|woff2?)$/i.test(n) || isMysteryBuildAsset(n)).sort().map(n => '/assets/'+encodeURIComponent(n));
 const urls = ['/index.html','/manifest.webmanifest','/icons/rosarium-192.png','/icons/rosarium-512.png',...assets];
 const hash = createHash('sha256');
-for (const url of urls) hash.update(await readFile(join(root,url.slice(1))));
+for (const url of urls) hash.update(await readFile(join(root,decodeURIComponent(url.slice(1)))));
 const template = await readFile('scripts/sw-template.js','utf8');
 hash.update(template);
 await writeFile(join(root,'sw.js'),template.replace('/*BUILD_VERSION*/ null',JSON.stringify(hash.digest('hex').slice(0,20))).replace('/*PRECACHE_URLS*/ []',JSON.stringify(urls)));

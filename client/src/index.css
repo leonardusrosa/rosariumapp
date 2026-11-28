@@ -1802,3 +1802,16 @@ button, a, [role="button"] {
     0 3px 6px rgba(0, 0, 0, 0.7),
     inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
+
+
+/* Preserve the original mystery paintings: responsive, uncropped, no upscaling. */
+.mystery-artwork-container {
+  --mystery-height-limit: 72vh;
+  --mystery-height-limit: 72svh;
+}
+@media (min-width: 768px) {
+  .mystery-artwork-container {
+    --mystery-height-limit: 65vh;
+    --mystery-height-limit: 65svh;
+  }
+}
