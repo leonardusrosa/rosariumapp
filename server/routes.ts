@@ -44,7 +44,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Prayer routes
   app.get("/api/prayers/:userId", async (req, res) => {
     try {
-      const userId = req.params.userId; // Now using string userId from Supabase
+      const userId = res.locals.authUser.id;
       const prayers = await storage.getUserPrayers(userId);
       res.json(prayers);
     } catch (error) {
@@ -65,7 +65,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/prayers/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const { completed } = req.body;
+      const { completed } = z.object({completed:z.boolean()}).parse(req.body);
       const prayer = await storage.updatePrayerCompleted(id, completed, res.locals.authUser.id);
       
       if (!prayer) {
@@ -81,7 +81,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Intention routes
   app.get("/api/intentions/:userId", async (req, res) => {
     try {
-      const userId = req.params.userId; // Now using string userId from Supabase
+      const userId = res.locals.authUser.id;
       const intentions = await storage.getUserIntentions(userId);
       res.json(intentions);
     } catch (error) {
@@ -102,7 +102,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/intentions/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const { userId } = req.body; // userId is now a string from Supabase
+      const userId = res.locals.authUser.id;
       const deleted = await storage.deleteIntention(id, userId);
       
       if (!deleted) {
@@ -139,7 +139,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/custom-prayers/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const { userId, ...updates } = req.body;
+      const { title, content, section, isActive } = req.body;
+      const updates = insertCustomPrayerSchema.omit({ userId: true }).partial().parse({ title, content, section, isActive });
+      const userId = res.locals.authUser.id;
       const prayer = await storage.updateCustomPrayer(id, userId, updates);
       
       if (!prayer) {
@@ -155,7 +157,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/custom-prayers/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const { userId } = req.body;
+      const userId = res.locals.authUser.id;
       const deleted = await storage.deleteCustomPrayer(id, userId);
       
       if (!deleted) {
@@ -178,12 +180,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const profile = await storage.createUserProfile(profileData);
       res.json(profile);
     } catch (error) {
-      console.error("Profile creation error:", error);
+      console.error("Profile creation failed");
       if (error instanceof z.ZodError) {
-        console.error("Validation errors:", error.errors);
         res.status(400).json({ message: "Invalid profile data", errors: error.errors });
       } else {
-        res.status(400).json({ message: "Invalid profile data", error: String(error) });
+        res.status(400).json({ message: "Invalid profile data" });
       }
     }
   });

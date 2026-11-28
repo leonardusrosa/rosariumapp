@@ -30,8 +30,8 @@ self.addEventListener('fetch', event => {
       try {
         const response = await fetch(req);
         if (response.ok && !/no-store|private/i.test(response.headers.get('Cache-Control') || '')) {
-          const data = await response.clone().json();
-          if (data.date === date && Array.isArray(data.sections) && data.sections.length) {
+          const data = await response.clone().json().catch(() => null);
+          if (data?.date === date && Array.isArray(data.sections) && data.sections.length) {
             await cache.put(key,response.clone()).catch(() => {});
             const keys = await cache.keys();
             for (const old of keys.slice(0, Math.max(0, keys.length-60))) await cache.delete(old);

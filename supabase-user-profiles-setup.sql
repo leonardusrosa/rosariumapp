@@ -25,9 +25,8 @@ CREATE POLICY "Users can insert their own profile" ON public.user_profiles
 CREATE POLICY "Users can update their own profile" ON public.user_profiles
   FOR UPDATE USING (auth.uid() = user_id);
 
--- Create policy for username lookup (needed for login)
-CREATE POLICY "Allow username lookup for authentication" ON public.user_profiles
-  FOR SELECT USING (true);
+-- Username login is performed by the authenticated server-side endpoint.
+DROP POLICY IF EXISTS "Allow username lookup for authentication" ON public.user_profiles;
 
 -- Create indexes for better performance
 CREATE INDEX IF NOT EXISTS idx_user_profiles_user_id ON public.user_profiles(user_id);

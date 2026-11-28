@@ -91,7 +91,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   async function ensureProfile(user: User, username?: string) {
     if (!user.email) return;
-    const name = username || user.user_metadata?.username || user.email.split('@')[0];
+    const metadataName = user.user_metadata?.username;
+    const name = username || (metadataName && metadataName !== user.email ? metadataName : user.email.split('@')[0]);
     try {
       await apiRequest('POST','/api/user-profiles',{userId:user.id,username:name,email:user.email,displayName:name});
     } catch { /* An existing profile or an offline session must not block login. */ }

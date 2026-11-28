@@ -16,7 +16,7 @@ export function WakeLockProvider({ children }: { children: ReactNode }) {
     let pending = false;
     let lock: WakeLockSentinel | null = null;
     async function acquire() {
-      if (disposed || pending || document.visibilityState !== 'visible' || lock && !lock.released) return;
+      if (disposed || pending || document.visibilityState !== 'visible' || (lock && !lock.released)) return;
       pending = true;
       try {
         const next = await navigator.wakeLock.request('screen');

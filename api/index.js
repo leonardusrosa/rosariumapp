@@ -50,7 +50,7 @@ export default async function handler(req, res) {
   
   try {
     // Liturgy route
-    if (url.startsWith('/api/liturgy') && method === 'GET') {
+    if (url === '/api/liturgy' && method === 'GET') {
       const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
       const dateParam = parsedUrl.searchParams.get('date') || new Date().toISOString().split('T')[0];
       res.setHeader('Cache-Control', 'no-store');
@@ -73,8 +73,8 @@ export default async function handler(req, res) {
       ? url.split('/').pop() : req.body?.userId;
     if (claimed !== undefined && !owns(authUser, claimed)) return res.status(403).json({message:'Forbidden'});
     // Prayer routes
-    if (url.match(/\/api\/prayers\/[^\/]+$/) && method === 'GET') {
-      const userId = url.split('/').pop();
+    if (url.match(/^\/api\/prayers\/[^\/]+$/) && method === 'GET') {
+      const userId = authUser.id;
       const prayers = await storage.getUserPrayers(userId);
       return res.json(prayers);
     }
@@ -85,9 +85,9 @@ export default async function handler(req, res) {
       return res.json(prayer);
     }
     
-    if (url.match(/\/api\/prayers\/\d+$/) && method === 'PATCH') {
+    if (url.match(/^\/api\/prayers\/\d+$/) && method === 'PATCH') {
       const id = parseInt(url.split('/').pop());
-      const { completed } = req.body;
+      const { completed } = z.object({completed:z.boolean()}).parse(req.body);
       const prayer = await storage.updatePrayerCompleted(id, completed, authUser.id);
       
       if (!prayer) {
@@ -98,8 +98,8 @@ export default async function handler(req, res) {
     }
     
     // Intention routes
-    if (url.match(/\/api\/intentions\/[^\/]+$/) && method === 'GET') {
-      const userId = url.split('/').pop();
+    if (url.match(/^\/api\/intentions\/[^\/]+$/) && method === 'GET') {
+      const userId = authUser.id;
       const intentions = await storage.getUserIntentions(userId);
       return res.json(intentions);
     }
@@ -110,9 +110,9 @@ export default async function handler(req, res) {
       return res.json(intention);
     }
     
-    if (url.match(/\/api\/intentions\/\d+$/) && method === 'DELETE') {
+    if (url.match(/^\/api\/intentions\/\d+$/) && method === 'DELETE') {
       const id = parseInt(url.split('/').pop());
-      const { userId } = req.body;
+      const userId = authUser.id;
       const deleted = await storage.deleteIntention(id, userId);
       
       if (!deleted) {
@@ -123,8 +123,8 @@ export default async function handler(req, res) {
     }
     
     // Custom Prayer routes
-    if (url.match(/\/api\/custom-prayers\/[^\/]+$/) && method === 'GET') {
-      const userId = url.split('/').pop();
+    if (url.match(/^\/api\/custom-prayers\/[^\/]+$/) && method === 'GET') {
+      const userId = authUser.id;
       const customPrayers = await storage.getUserCustomPrayers(userId);
       return res.json(customPrayers);
     }
@@ -135,9 +135,11 @@ export default async function handler(req, res) {
       return res.json(prayer);
     }
     
-    if (url.match(/\/api\/custom-prayers\/\d+$/) && method === 'PATCH') {
+    if (url.match(/^\/api\/custom-prayers\/\d+$/) && method === 'PATCH') {
       const id = parseInt(url.split('/').pop());
-      const { userId, ...updates } = req.body;
+      const { title, content, section, isActive } = req.body;
+      const updates = insertCustomPrayerSchema.omit({ userId: true }).partial().parse({ title, content, section, isActive });
+      const userId = authUser.id;
       const prayer = await storage.updateCustomPrayer(id, userId, updates);
       
       if (!prayer) {
@@ -147,9 +149,9 @@ export default async function handler(req, res) {
       return res.json(prayer);
     }
     
-    if (url.match(/\/api\/custom-prayers\/\d+$/) && method === 'DELETE') {
+    if (url.match(/^\/api\/custom-prayers\/\d+$/) && method === 'DELETE') {
       const id = parseInt(url.split('/').pop());
-      const { userId } = req.body;
+      const userId = authUser.id;
       const deleted = await storage.deleteCustomPrayer(id, userId);
       
       if (!deleted) {
@@ -167,7 +169,7 @@ export default async function handler(req, res) {
       return res.json(profile);
     }
     
-    if (url.match(/\/api\/user-profiles\/username\/[^\/]+$/) && method === 'GET') {
+    if (url.match(/^\/api\/user-profiles\/username\/[^\/]+$/) && method === 'GET') {
       const username = url.split('/').pop();
       const profile = await storage.getUserProfileByUsername(username);
       
@@ -178,7 +180,7 @@ export default async function handler(req, res) {
       return res.json(profile);
     }
     
-    if (url.match(/\/api\/user-profiles\/email\/[^\/]+$/) && method === 'GET') {
+    if (url.match(/^\/api\/user-profiles\/email\/[^\/]+$/) && method === 'GET') {
       const email = url.split('/').pop();
       const profile = await storage.getUserProfileByEmail(email);
       
@@ -194,7 +196,7 @@ export default async function handler(req, res) {
     return res.status(404).json({ message: 'Not Found', url, method });
     
   } catch (error) {
-    console.error('API Error:', error);
+    console.error('API request failed:', error?.code || error?.name || 'unknown');
     return res.status(500).json({ message: 'Internal Server Error' });
   }
 }
