@@ -23,11 +23,15 @@ function offsetDate(dateStr: string, daysOffset: number): string {
 }
 
 const fetchLiturgy = async (date: string): Promise<DailyLiturgyData> => {
-  const res = await fetch(`/api/liturgy?date=${date}`);
+  const res = await fetch(`/api/liturgy?date=${encodeURIComponent(date)}&v=3`, { cache: 'no-store' });
   if (!res.ok) {
     throw new Error('Falha ao carregar a liturgia diária');
   }
-  return res.json();
+  const data = await res.json() as DailyLiturgyData;
+  if (data.date !== date || !Array.isArray(data.sections) || !data.sections.length) {
+    throw new Error('Não foi possível obter o Próprio desta data. Tente novamente.');
+  }
+  return data;
 };
 
 export function useDailyLiturgy(initialDate?: string) {
@@ -36,13 +40,14 @@ export function useDailyLiturgy(initialDate?: string) {
   const [languageMode, setLanguageMode] = useState<LanguageMode>('bilingual');
 
   const { data, isLoading, isError, error, refetch } = useQuery<DailyLiturgyData>({
-    queryKey: ['daily-liturgy-v2', selectedDate],
+    queryKey: ['daily-liturgy-v3', selectedDate],
     queryFn: () => fetchLiturgy(selectedDate),
-    staleTime: 1000 * 60 * 60 * 24, // 24 hours: liturgy for a date never changes
+    staleTime: 1000 * 60 * 5, // Revalidate recently published or updated liturgy
     gcTime: 1000 * 60 * 60 * 24 * 7, // 7 days in memory
-    refetchOnWindowFocus: false,
-    refetchOnMount: false,
-    refetchOnReconnect: false,
+    refetchOnWindowFocus: true,
+    refetchOnMount: true,
+    refetchOnReconnect: true,
+    retry: 1,
   });
 
   // Prefetch adjacent days (yesterday & tomorrow) in the background
@@ -51,15 +56,15 @@ export function useDailyLiturgy(initialDate?: string) {
     const nextDate = offsetDate(selectedDate, 1);
 
     queryClient.prefetchQuery({
-      queryKey: ['daily-liturgy-v2', prevDate],
+      queryKey: ['daily-liturgy-v3', prevDate],
       queryFn: () => fetchLiturgy(prevDate),
-      staleTime: 1000 * 60 * 60 * 24
+      staleTime: 1000 * 60 * 5
     });
 
     queryClient.prefetchQuery({
-      queryKey: ['daily-liturgy-v2', nextDate],
+      queryKey: ['daily-liturgy-v3', nextDate],
       queryFn: () => fetchLiturgy(nextDate),
-      staleTime: 1000 * 60 * 60 * 24
+      staleTime: 1000 * 60 * 5
     });
   }, [selectedDate, queryClient]);
 

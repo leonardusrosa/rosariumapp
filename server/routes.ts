@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertPrayerSchema, insertIntentionSchema, insertUserProfileSchema, insertCustomPrayerSchema } from "@shared/schema";
-import { fetchDailyLiturgy } from "./lib/liturgyParser";
+import { fetchDailyLiturgy, isValidLiturgyDate } from "./lib/liturgyParser";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -10,8 +10,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/liturgy", async (req, res) => {
     try {
       const dateParam = (req.query.date as string) || new Date().toISOString().split('T')[0];
+      res.setHeader('Cache-Control', 'no-store');
+      if (!isValidLiturgyDate(dateParam)) return res.status(400).json({ message: 'Data litúrgica inválida.' });
       const data = await fetchDailyLiturgy(dateParam);
-      res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=43200');
+      if (!data?.sections.length) return res.status(503).json({ message: 'Não foi possível obter o Próprio desta data. Tente novamente.' });
+      res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600');
       res.json(data);
     } catch (error) {
       console.error("Failed to fetch daily liturgy:", error);

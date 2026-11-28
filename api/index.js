@@ -1,6 +1,6 @@
 // Vercel serverless function for all API routes
 import { storage } from './storage.js';
-import { fetchDailyLiturgy } from './liturgyHandler.js';
+import { fetchDailyLiturgy, isValidLiturgyDate } from './liturgyHandler.js';
 import { z } from 'zod';
 
 // Define schemas directly for Vercel
@@ -51,8 +51,11 @@ export default async function handler(req, res) {
     if (url.startsWith('/api/liturgy') && method === 'GET') {
       const parsedUrl = new URL(url, `http://${req.headers.host || 'localhost'}`);
       const dateParam = parsedUrl.searchParams.get('date') || new Date().toISOString().split('T')[0];
+      res.setHeader('Cache-Control', 'no-store');
+      if (!isValidLiturgyDate(dateParam)) return res.status(400).json({ message: 'Data litúrgica inválida.' });
       const liturgy = await fetchDailyLiturgy(dateParam);
-      res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=43200');
+      if (!liturgy?.sections.length) return res.status(503).json({ message: 'Não foi possível obter o Próprio desta data. Tente novamente.' });
+      res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600');
       return res.json(liturgy);
     }
 

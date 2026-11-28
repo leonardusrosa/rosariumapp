@@ -61,8 +61,24 @@ function detectVestmentColor(rubricColorHex, titleAndClassText) {
 }
 
 export function parseLiturgyHtml(html, date, sourceUrl) {
-  const entryMatch = html.match(/<div[^>]*class="[^"]*entry-content[^"]*"[^>]*>([\s\S]*?)<\/div>/i);
-  const content = entryMatch ? entryMatch[1] : html;
+  // WordPress may nest galleries, figures and share widgets inside entry-content.
+  // Match the closing div at the same depth instead of the first closing div.
+  const entry = /<div\b[^>]*\bclass\s*=\s*["'][^"']*\bentry-content\b[^"']*["'][^>]*>/i.exec(html);
+  let content = html;
+  if (entry) {
+    const offset = entry.index + entry[0].length;
+    const divs = /<\/?div\b[^>]*>/gi;
+    divs.lastIndex = offset;
+    let depth = 1;
+    let tag;
+    while ((tag = divs.exec(html)) !== null) {
+      depth += /^<\//.test(tag[0]) ? -1 : 1;
+      if (depth === 0) {
+        content = html.slice(offset, tag.index);
+        break;
+      }
+    }
+  }
 
   // 1. Feast / Saint title: inner centered H1 inside post content
   let title = '';
@@ -134,14 +150,14 @@ export function parseLiturgyHtml(html, date, sourceUrl) {
 
   // 5. Sections
   const sections = [];
-  const h3Regex = /<h3[^>]*>([\s\S]*?)<\/h3>([\s\S]*?)(?=<h3|$|<hr\s*\/?>\s*<h2|id="comments"|class="comments-area")/gi;
+  const h3Regex = /<h([2-4])\b[^>]*>([\s\S]*?)<\/h\1>([\s\S]*?)(?=<h[2-4]\b|$|id="comments"|class="comments-area")/gi;
   let sectionMatch;
 
   while ((sectionMatch = h3Regex.exec(content)) !== null) {
-    const rawH3 = sectionMatch[1];
-    const blockContent = sectionMatch[2];
+    const rawH3 = sectionMatch[2];
+    const blockContent = sectionMatch[3];
 
-    const rawTitle = cleanHtml(rawH3.replace(/<a[\s\S]*?<\/a>/gi, ''));
+    const rawTitle = cleanHtml(rawH3).replace(/\s*(?:[▶►♫♪]|🔊)\s*/g, ' ').trim();
     if (/coment|compartilh|relacionad|deixe um|leia mais/i.test(rawTitle)) {
       continue;
     }
@@ -170,8 +186,9 @@ export function parseLiturgyHtml(html, date, sourceUrl) {
     }
 
     if (cells.length >= 2) {
-      latin = cells[0];
-      portuguese = cells[1];
+      // Keep all bilingual table rows, not only the first pair.
+      latin = cells.filter((_, i) => i % 2 === 0).join('\n\n');
+      portuguese = cells.filter((_, i) => i % 2 === 1).join('\n\n');
     } else if (cells.length === 1) {
       portuguese = cells[0];
     }
@@ -201,66 +218,79 @@ export function parseLiturgyHtml(html, date, sourceUrl) {
   };
 }
 
+export function parseFeedLiturgy(xml, dateStr, primaryUrl) {
+  const [year, month, day] = dateStr.split('-');
+  const datePattern = new RegExp(`(?:^|[^0-9])${day}[/-]${month}[/-]${year}(?:[^0-9]|$)`);
+  for (const item of xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)) {
+    const title = item[1].match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '';
+    if (!datePattern.test(title)) continue;
+    const content = item[1].match(/<content:encoded>\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*<\/content:encoded>/i)?.[1];
+    if (!content) continue;
+    const link = item[1].match(/<link>\s*(https:\/\/irmandadedocarmo\.org\/[^<]+)<\/link>/i)?.[1]?.trim();
+    const parsed = parseLiturgyHtml(content, dateStr, link || primaryUrl);
+    if (parsed.sections.length > 0) return parsed;
+  }
+  return null;
+}
+
+export function isValidLiturgyDate(dateStr) {
+  if (typeof dateStr !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+  const date = new Date(dateStr + 'T00:00:00Z');
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === dateStr;
+}
+
 export async function fetchDailyLiturgy(dateStr) {
+  if (!isValidLiturgyDate(dateStr)) throw new Error('Invalid liturgical date');
   const cached = memoryCache.get(dateStr);
-  if (cached) return cached;
+  if (cached && cached.expiresAt > Date.now()) return cached.data;
+  memoryCache.delete(dateStr);
 
   const [year, month, day] = dateStr.split('-');
-  const primaryUrl = `https://irmandadedocarmo.org/${year}/${month}/${day}/liturgia-diaria-${day}-${month}-${year}/`;
-
-  try {
-    const res = await fetch(primaryUrl, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 RosariumApp/1.0',
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
-      },
-      signal: AbortSignal.timeout(10000)
-    });
-
-    if (res.ok) {
-      const html = await res.text();
-      const parsed = parseLiturgyHtml(html, dateStr, primaryUrl);
-      if (parsed.sections.length > 0) {
-        memoryCache.set(dateStr, parsed);
-        return parsed;
-      }
-    }
-  } catch (err) {
-    console.warn(`[Liturgy] Vercel fetch error:`, err);
+  const slug = `liturgia-diaria-${day}-${month}-${year}`;
+  const primaryUrl = `https://irmandadedocarmo.org/${year}/${month}/${day}/${slug}/`;
+  const headers = { 'User-Agent': 'Mozilla/5.0 RosariumApp/1.0', 'Accept': 'text/html,application/json,application/rss+xml,*/*;q=0.8' };
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  async function get(url) {
+    const res = await fetch(url, { headers, signal: controller.signal });
+    if (!res.ok) throw new Error(`Upstream HTTP ${res.status}`);
+    return res;
   }
-
-  // Fallback: Check RSS feed
-  try {
-    const feedRes = await fetch('https://irmandadedocarmo.org/category/liturgia-diaria/feed/', {
-      headers: { 'User-Agent': 'Mozilla/5.0 RosariumApp/1.0' },
-      signal: AbortSignal.timeout(8000)
-    });
-
-    if (feedRes.ok) {
-      const feedXml = await feedRes.text();
-      const datePattern = `${day}[/-]${month}[/-]${year}`;
-      const itemRegex = new RegExp(`<item>[\\s\\S]*?<title>[^<]*?${datePattern}[\\s\\S]*?<content:encoded><!\\[CDATA\\[([\\s\\S]*?)\\]\\]><\\/content:encoded>[\\s\\S]*?<\\/item>`, 'i');
-      const itemMatch = feedXml.match(itemRegex);
-
-      if (itemMatch && itemMatch[1]) {
-        const parsed = parseLiturgyHtml(itemMatch[1], dateStr, primaryUrl);
-        if (parsed.sections.length > 0) {
-          memoryCache.set(dateStr, parsed);
-          return parsed;
-        }
-      }
-    }
-  } catch (err) {
-    console.warn(`[Liturgy] Feed search failed for ${dateStr}:`, err);
+  function requireSections(parsed) {
+    if (!parsed || !parsed.sections.length) throw new Error('No liturgical sections found');
+    return parsed;
   }
-
-  return {
-    date: dateStr,
-    title: 'Missa Tradicional',
-    liturgicalClass: 'Missa Tridentina',
-    vestmentColor: 'green',
-    colorLabel: 'Verde',
-    commentary: 'Liturgia tradicional conforme as rubricas do Missale Romanum de 1962.',
-    sections: []
-  };
+  try {
+    // Try the direct post, the WordPress REST representation and the RSS feed.
+    // Race only successful results, with an overall time budget.
+    const parsed = await Promise.any([
+      (async () => {
+        const res = await get(primaryUrl);
+        // A redirect to the homepage or a different dated post must not be
+        // interpreted as the requested day's Mass.
+        if (res.url && !new URL(res.url).pathname.includes(slug)) throw new Error('Unexpected post URL');
+        return requireSections(parseLiturgyHtml(await res.text(), dateStr, res.url || primaryUrl));
+      })(),
+      (async () => {
+        const res = await get(`https://irmandadedocarmo.org/wp-json/wp/v2/posts?slug=${slug}&_fields=slug,link,content`);
+        const posts = await res.json();
+        const post = Array.isArray(posts) && posts.find(p => p.slug === slug);
+        if (!post?.content?.rendered) throw new Error('WordPress post unavailable');
+        return requireSections(parseLiturgyHtml(post.content.rendered, dateStr, post.link || primaryUrl));
+      })(),
+      (async () => {
+        const res = await get('https://irmandadedocarmo.org/category/liturgia-diaria/feed/');
+        return requireSections(parseFeedLiturgy(await res.text(), dateStr, primaryUrl));
+      })()
+    ]);
+    if (memoryCache.size >= 200) memoryCache.delete(memoryCache.keys().next().value);
+    memoryCache.set(dateStr, { data: parsed, expiresAt: Date.now() + 60 * 60 * 1000 });
+    return parsed;
+  } catch (err) {
+    console.warn(`[Liturgy] No usable source for ${dateStr}:`, err);
+    return null;
+  } finally {
+    clearTimeout(timeout);
+    controller.abort();
+  }
 }
