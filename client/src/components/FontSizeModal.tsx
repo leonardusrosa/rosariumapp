@@ -2,6 +2,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { useFontSize } from "@/hooks/useFontSize";
+import { useWakeLock } from "@/hooks/useWakeLock";
 
 interface FontSizeModalProps {
   open: boolean;
@@ -18,6 +19,7 @@ const fontSizeOptions = [
 
 export default function FontSizeModal({ open, onOpenChange }: FontSizeModalProps) {
   const { fontSize, setFontSize } = useFontSize();
+  const wakeLock = useWakeLock();
   
   // Get current font size index
   const currentOption = fontSizeOptions.find(option => option.value === fontSize);
@@ -37,7 +39,7 @@ export default function FontSizeModal({ open, onOpenChange }: FontSizeModalProps
         <DialogHeader>
           <DialogTitle className="font-cinzel text-xl sm:text-2xl md:text-3xl lg:text-4xl font-medium text-ancient-gold sacred-header-glow text-center">
             <i className="fas fa-font mr-2 sm:mr-3 md:mr-4 text-xl sm:text-2xl md:text-3xl lg:text-4xl" />
-            Configurações de Fonte
+            Configurações de leitura
           </DialogTitle>
           <div className="w-16 sm:w-20 md:w-24 lg:w-32 h-0.5 bg-gradient-to-r from-transparent via-[var(--ancient-gold)] to-transparent mx-auto rounded-full mt-4 sm:mt-6"></div>
         </DialogHeader>
@@ -86,6 +88,15 @@ export default function FontSizeModal({ open, onOpenChange }: FontSizeModalProps
             </div>
           </div>
 
+          <div className="border-t border-ancient-gold/20 pt-4 flex items-start justify-between gap-4">
+            <div>
+              <label htmlFor="keep-screen-awake" className="font-cinzel text-ancient-gold">Tela sempre ativa</label>
+              <p id="wake-lock-status" className="text-sm font-inter text-parchment/70 mt-1">
+                {!wakeLock.supported ? 'Não disponível neste navegador.' : wakeLock.enabled ? (wakeLock.active ? 'Ativa enquanto o Rosarium estiver visível.' : 'Aguardando permissão do dispositivo.') : 'Evita o bloqueio da tela durante as orações.'}
+              </p>
+            </div>
+            <input id="keep-screen-awake" type="checkbox" checked={wakeLock.enabled} disabled={!wakeLock.supported} onChange={e => wakeLock.setEnabled(e.target.checked)} aria-describedby="wake-lock-status" className="mt-1 w-5 h-5 accent-amber-500" />
+          </div>
           <div className="flex justify-center pt-4 sm:pt-6">
             <Button
               onClick={() => onOpenChange(false)}

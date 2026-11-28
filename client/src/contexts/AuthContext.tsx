@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { supabase, isSupabaseAvailable } from '@/lib/supabase';
 import type { User } from '@supabase/supabase-js';
+import { apiRequest, queryClient } from '@/lib/queryClient';
 
 export interface RosaryUser {
   id: string;
@@ -76,31 +77,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw new Error('Authentication not available in guest mode');
     }
 
-    // Check if input is an email or username
-    const isEmail = emailOrUsername.includes('@');
-    
-    let email = emailOrUsername;
-    
-    // If it's a username, we need to look up the email
-    if (!isEmail) {
-      try {
-        const response = await fetch(`/api/auth/email-by-username/${emailOrUsername}`);
-        if (!response.ok) {
-          throw new Error('Username not found');
-        }
-        const data = await response.json();
-        email = data.email;
-      } catch (error) {
-        throw new Error('Username not found');
-      }
+    if (emailOrUsername.includes('@')) {
+      const { data, error } = await supabase.auth.signInWithPassword({email:emailOrUsername,password});
+      if (error) throw error;
+      if (data.user) await ensureProfile(data.user);
+    } else {
+      const response = await fetch('/api/auth/username-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:emailOrUsername,password}),cache:'no-store'});
+      if (!response.ok) throw new Error('Usuário ou senha inválidos.');
+      const { error } = await supabase.auth.setSession(await response.json());
+      if (error) throw error;
     }
-    
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-    if (error) throw error;
   };
+
+  async function ensureProfile(user: User, username?: string) {
+    if (!user.email) return;
+    const name = username || user.user_metadata?.username || user.email.split('@')[0];
+    try {
+      await apiRequest('POST','/api/user-profiles',{userId:user.id,username:name,email:user.email,displayName:name});
+    } catch { /* An existing profile or an offline session must not block login. */ }
+  }
 
   const register = async (email: string, password: string, username?: string) => {
     if (!isSupabaseAvailable() || !supabase) {
@@ -120,31 +115,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     
     if (error) throw error;
     
-    // If successful and we have a user ID, create user profile
-    if (data.user) {
-      try {
-        const profileData = {
-          userId: data.user.id,
-          username: username || email.split('@')[0], // Use email prefix if no username
-          email: email,
-          displayName: username || email.split('@')[0],
-        };
-        
-        const response = await fetch('/api/user-profiles', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(profileData),
-        });
-        
-        if (!response.ok) {
-          console.warn('Failed to create user profile');
-        }
-      } catch (profileError) {
-        console.warn('Failed to create user profile:', profileError);
-      }
-    }
+    if (data.user && data.session) await ensureProfile(data.user, username);
   };
 
   const logout = async () => {
@@ -164,7 +135,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Silently handle logout errors to prevent UI crashes
       console.warn('Logout error:', error);
     } finally {
-      // Always clear the user state regardless of Supabase response
+      // Remove private in-memory data from the previous account.
+      queryClient.removeQueries({ predicate: q => String(q.queryKey[0]).startsWith("/api/") });
       setUser(null);
     }
   };

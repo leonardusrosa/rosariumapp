@@ -2,6 +2,7 @@
 import { storage } from './storage.js';
 import { fetchDailyLiturgy, isValidLiturgyDate } from './liturgyHandler.js';
 import { z } from 'zod';
+import { authenticate, owns, signInByUsername } from './requestAuth.js';
 
 // Define schemas directly for Vercel
 const insertPrayerSchema = z.object({
@@ -41,7 +42,8 @@ export default async function handler(req, res) {
     return res.status(200).end();
   }
 
-  const { url, method } = req;
+  const { method } = req;
+  const url = new URL(req.url, "http://localhost").pathname;
   
   // Debug logging for Vercel
   console.log(`[Vercel API] ${method} ${url}`);
@@ -49,7 +51,7 @@ export default async function handler(req, res) {
   try {
     // Liturgy route
     if (url.startsWith('/api/liturgy') && method === 'GET') {
-      const parsedUrl = new URL(url, `http://${req.headers.host || 'localhost'}`);
+      const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
       const dateParam = parsedUrl.searchParams.get('date') || new Date().toISOString().split('T')[0];
       res.setHeader('Cache-Control', 'no-store');
       if (!isValidLiturgyDate(dateParam)) return res.status(400).json({ message: 'Data litúrgica inválida.' });
@@ -59,6 +61,17 @@ export default async function handler(req, res) {
       return res.json(liturgy);
     }
 
+    res.setHeader('Cache-Control', 'private, no-store');
+    if (url === '/api/auth/username-login' && method === 'POST') {
+      const session = await signInByUsername(storage, req.body?.username, req.body?.password);
+      return session ? res.json(session) : res.status(401).json({message:'Usuário ou senha inválidos.'});
+    }
+    if (url.startsWith('/api/auth/')) return res.status(404).json({message:'Not found'});
+    const authUser = await authenticate(req.headers);
+    if (!authUser) return res.status(401).json({message:'Unauthorized'});
+    const claimed = method === 'GET' && /^\/api\/(prayers|intentions|custom-prayers)\/[^/]+$/.test(url)
+      ? url.split('/').pop() : req.body?.userId;
+    if (claimed !== undefined && !owns(authUser, claimed)) return res.status(403).json({message:'Forbidden'});
     // Prayer routes
     if (url.match(/\/api\/prayers\/[^\/]+$/) && method === 'GET') {
       const userId = url.split('/').pop();
@@ -75,7 +88,7 @@ export default async function handler(req, res) {
     if (url.match(/\/api\/prayers\/\d+$/) && method === 'PATCH') {
       const id = parseInt(url.split('/').pop());
       const { completed } = req.body;
-      const prayer = await storage.updatePrayerCompleted(id, completed);
+      const prayer = await storage.updatePrayerCompleted(id, completed, authUser.id);
       
       if (!prayer) {
         return res.status(404).json({ message: "Prayer not found" });
@@ -149,6 +162,7 @@ export default async function handler(req, res) {
     // User Profile Routes
     if (url === '/api/user-profiles' && method === 'POST') {
       const profileData = insertUserProfileSchema.parse(req.body);
+      if (!owns(authUser, profileData.userId) || authUser.email !== profileData.email) return res.status(403).json({message:'Forbidden'});
       const profile = await storage.createUserProfile(profileData);
       return res.json(profile);
     }
@@ -157,7 +171,7 @@ export default async function handler(req, res) {
       const username = url.split('/').pop();
       const profile = await storage.getUserProfileByUsername(username);
       
-      if (!profile) {
+      if (!profile || !owns(authUser, profile.user_id ?? profile.userId)) {
         return res.status(404).json({ message: "Profile not found" });
       }
       
@@ -168,34 +182,19 @@ export default async function handler(req, res) {
       const email = url.split('/').pop();
       const profile = await storage.getUserProfileByEmail(email);
       
-      if (!profile) {
+      if (!profile || !owns(authUser, profile.user_id ?? profile.userId)) {
         return res.status(404).json({ message: "Profile not found" });
       }
       
       return res.json(profile);
     }
     
-    // Email lookup route for username login - THIS IS THE MISSING ROUTE
-    if (url.includes('/api/auth/email-by-username/') && method === 'GET') {
-      const urlParts = url.split('/');
-      const username = urlParts[urlParts.length - 1];
-      console.log(`Looking up email for username: ${username}`);
-      const profile = await storage.getUserProfileByUsername(username);
-      console.log(`Profile found:`, profile ? 'yes' : 'no');
-      
-      if (!profile) {
-        return res.status(404).json({ message: "User not found" });
-      }
-      
-      return res.json({ email: profile.email });
-    }
-
     // Default response for unmatched routes
     console.log(`[Vercel API] Route not found: ${method} ${url}`);
     return res.status(404).json({ message: 'Not Found', url, method });
     
   } catch (error) {
     console.error('API Error:', error);
-    return res.status(500).json({ message: 'Internal Server Error', error: String(error) });
+    return res.status(500).json({ message: 'Internal Server Error' });
   }
 }

@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { insertPrayerSchema, insertIntentionSchema, insertUserProfileSchema, insertCustomPrayerSchema } from "@shared/schema";
 import { fetchDailyLiturgy, isValidLiturgyDate } from "./lib/liturgyParser";
 import { z } from "zod";
+import { authenticate, owns, signInByUsername } from "../api/requestAuth.js";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Liturgy of the Day (Missale Romanum 1962 / Irmandade do Carmo)
@@ -20,6 +21,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Failed to fetch daily liturgy:", error);
       res.status(500).json({ message: "Failed to fetch daily liturgy" });
     }
+  });
+  app.post("/api/auth/username-login", async (req, res) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    try {
+      const session = await signInByUsername(storage, req.body?.username, req.body?.password);
+      return session ? res.json(session) : res.status(401).json({message:"Usuário ou senha inválidos."});
+    } catch { return res.status(503).json({message:"Login indisponível."}); }
+  });
+  app.use("/api", async (req, res, next) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    try {
+      const user = await authenticate(req.headers);
+      if (!user) return res.status(401).json({message:"Unauthorized"});
+      const claimed = req.method === "GET" && /^\/(prayers|intentions|custom-prayers)\/[^/]+$/.test(req.path)
+        ? req.path.split("/").pop() : req.body?.userId;
+      if (claimed !== undefined && !owns(user, claimed)) return res.status(403).json({message:"Forbidden"});
+      res.locals.authUser = user;
+      next();
+    } catch { return res.status(503).json({message:"Authentication unavailable"}); }
   });
   // Prayer routes
   app.get("/api/prayers/:userId", async (req, res) => {
@@ -46,7 +66,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const id = parseInt(req.params.id);
       const { completed } = req.body;
-      const prayer = await storage.updatePrayerCompleted(id, completed);
+      const prayer = await storage.updatePrayerCompleted(id, completed, res.locals.authUser.id);
       
       if (!prayer) {
         return res.status(404).json({ message: "Prayer not found" });
@@ -151,9 +171,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // User Profile Routes
   app.post("/api/user-profiles", async (req, res) => {
     try {
-      console.log("Received profile data:", JSON.stringify(req.body, null, 2));
+
       const profileData = insertUserProfileSchema.parse(req.body);
-      console.log("Validated profile data:", JSON.stringify(profileData, null, 2));
+
+      if (!owns(res.locals.authUser, profileData.userId) || res.locals.authUser.email !== profileData.email) return res.status(403).json({message:"Forbidden"});
       const profile = await storage.createUserProfile(profileData);
       res.json(profile);
     } catch (error) {
@@ -172,7 +193,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const username = req.params.username;
       const profile = await storage.getUserProfileByUsername(username);
       
-      if (!profile) {
+      if (!profile || !owns(res.locals.authUser, profile.userId ?? (profile as unknown as { user_id?: string }).user_id)) {
         return res.status(404).json({ message: "Profile not found" });
       }
       
@@ -187,32 +208,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const email = req.params.email;
       const profile = await storage.getUserProfileByEmail(email);
       
-      if (!profile) {
+      if (!profile || !owns(res.locals.authUser, profile.userId ?? (profile as unknown as { user_id?: string }).user_id)) {
         return res.status(404).json({ message: "Profile not found" });
       }
       
       res.json(profile);
     } catch (error) {
       res.status(400).json({ message: "Failed to fetch profile" });
-    }
-  });
-
-  // Email lookup route for username login
-  app.get("/api/auth/email-by-username/:username", async (req, res) => {
-    try {
-      const username = req.params.username;
-      console.log(`Looking up email for username: ${username}`);
-      const profile = await storage.getUserProfileByUsername(username);
-      console.log(`Profile found:`, profile ? 'yes' : 'no');
-      
-      if (!profile) {
-        return res.status(404).json({ message: "User not found" });
-      }
-      
-      res.json({ email: profile.email });
-    } catch (error) {
-      console.error("Username lookup error:", error);
-      res.status(400).json({ message: "Failed to lookup email", error: String(error) });
     }
   });
 

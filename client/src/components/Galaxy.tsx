@@ -300,9 +300,11 @@ export default function Galaxy({
       });
 
       const mesh = new Mesh(gl, { geometry, program });
-      let animateId: number;
+      let animateId: number | undefined;
 
       const update = (t: number) => {
+        animateId = undefined;
+        if (document.hidden) return;
         animateId = requestAnimationFrame(update);
         if (!disableAnimation) {
           program.uniforms.uTime.value = t * 0.001;
@@ -324,7 +326,16 @@ export default function Galaxy({
 
         renderer.render({ scene: mesh });
       };
-      animateId = requestAnimationFrame(update);
+      const onVisibility = () => {
+        if (document.hidden) {
+          if (animateId !== undefined) cancelAnimationFrame(animateId);
+          animateId = undefined;
+        } else if (animateId === undefined) {
+          animateId = requestAnimationFrame(update);
+        }
+      };
+      document.addEventListener('visibilitychange', onVisibility);
+      onVisibility();
       ctn.appendChild(gl.canvas as HTMLCanvasElement);
 
       const handleMouseMove = (e: MouseEvent) => {
@@ -345,7 +356,8 @@ export default function Galaxy({
       }
 
       return () => {
-        if (animateId) {
+        document.removeEventListener("visibilitychange", onVisibility);
+        if (animateId !== undefined) {
           cancelAnimationFrame(animateId);
         }
         window.removeEventListener("resize", resize);
