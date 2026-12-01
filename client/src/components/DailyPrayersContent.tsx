@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,9 +10,11 @@ import {
 } from "@/components/ui/select";
 import { useFontSize } from "@/hooks/useFontSize";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { getLiturgicalSeason, type LiturgicalSeason } from "@/lib/liturgicalSeason";
+import { dailyPrayerLatin as la, shortLessonsLatin } from "@/lib/dailyPrayerLatin";
 
 type PrayerTime = "morning" | "night";
-type LiturgicalSeason = "ordinary" | "advent" | "septuagesima" | "lent" | "passion" | "easter";
+type SeasonSelection = "auto" | LiturgicalSeason;
 
 const seasons: { value: LiturgicalSeason; label: string }[] = [
   { value: "ordinary", label: "Durante o ano" },
@@ -37,12 +39,18 @@ function PrayerBlock({
   children,
   textClassName,
   note,
+  latin,
 }: {
   title: string;
   children: ReactNode;
   textClassName: string;
   note?: string;
+  latin?: string;
 }) {
+  const isMobile = useIsMobile();
+  const [language, setLanguage] = useState<"latin" | "portuguese">("latin");
+  const showLatin = !!latin && (!isMobile || language === "latin");
+  const showPortuguese = !latin || !isMobile || language === "portuguese";
   return (
     <Card className="sacred-content-card rounded-2xl sacred-border animate-fade-in-up">
       <CardContent className="p-5 sm:p-7">
@@ -52,8 +60,33 @@ function PrayerBlock({
           </h3>
           <div className="w-16 h-0.5 bg-gradient-to-r from-transparent via-[var(--ancient-gold)] to-transparent mx-auto mt-3 rounded-full" />
         </div>
-        <div className={`prayer-content font-crimson text-parchment text-justify leading-relaxed space-y-3 ${textClassName}`}>
-          {children}
+        {latin && isMobile && (
+          <div className="flex justify-center mb-4">
+            <div className="flex bg-cathedral-dark/30 rounded-lg p-1 border border-ancient-gold/20" role="group" aria-label="Idioma da oração">
+              {(["latin", "portuguese"] as const).map(value => (
+                <button key={value} type="button" aria-pressed={language === value}
+                  onClick={() => setLanguage(value)}
+                  className={`px-3 py-1 text-sm rounded-md transition-colors ${language === value ? "bg-ancient-gold/20 text-ancient-gold border border-ancient-gold/50" : "text-parchment/70 hover:text-parchment"}`}>
+                  {value === "latin" ? "Latim" : "Português"}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className={`grid gap-6 ${latin && !isMobile ? "grid-cols-2" : "grid-cols-1"}`}>
+          {showLatin && (
+            <div lang="la" className={`min-w-0 prayer-latin font-cormorant text-parchment leading-relaxed whitespace-pre-wrap break-words ${textClassName}`}>
+              {!isMobile && <p className="font-inter text-xs uppercase tracking-wider text-ancient-gold mb-3">Latim</p>}
+              {latin}
+            </div>
+          )}
+          {showPortuguese && (
+            <div lang="pt-BR" className={`min-w-0 prayer-content font-crimson text-parchment text-justify leading-relaxed space-y-3 ${textClassName}`}>
+              {latin && !isMobile && <p className="font-inter text-xs uppercase tracking-wider text-ancient-gold mb-3">Português</p>}
+              {!latin && <p className="font-inter text-xs text-parchment/60">Texto devocional em português; original latino não identificado.</p>}
+              {children}
+            </div>
+          )}
         </div>
         {note && (
           <p className="mt-5 pt-4 border-t border-ancient-gold/20 text-xs sm:text-sm text-parchment/60 font-inter leading-relaxed">
@@ -111,7 +144,21 @@ function ReginaCaeliText() {
 
 export default function DailyPrayersContent() {
   const [prayerTime, setPrayerTime] = useState<PrayerTime>("morning");
-  const [season, setSeason] = useState<LiturgicalSeason>("ordinary");
+  const [seasonSelection, setSeasonSelection] = useState<SeasonSelection>("auto");
+  const [automaticSeason, setAutomaticSeason] = useState(getLiturgicalSeason);
+  const season = seasonSelection === "auto" ? automaticSeason : seasonSelection;
+  const automaticLabel = seasons.find(item => item.value === automaticSeason)?.label;
+  useEffect(() => {
+    const refreshSeason = () => setAutomaticSeason(getLiturgicalSeason());
+    const timer = window.setInterval(refreshSeason, 60_000);
+    window.addEventListener("focus", refreshSeason);
+    document.addEventListener("visibilitychange", refreshSeason);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshSeason);
+      document.removeEventListener("visibilitychange", refreshSeason);
+    };
+  }, []);
   const { getFontSizeClass, getLineHeightClass, getLetterSpacingClass } = useFontSize();
   const isMobile = useIsMobile();
   const textClassName = `${getFontSizeClass()} ${getLineHeightClass()} ${getLetterSpacingClass()}`;
@@ -167,8 +214,8 @@ export default function DailyPrayersContent() {
               Tempo litúrgico
             </label>
             <Select
-              value={season}
-              onValueChange={(value) => setSeason(value as LiturgicalSeason)}
+              value={seasonSelection}
+              onValueChange={(value) => setSeasonSelection(value as SeasonSelection)}
             >
               <SelectTrigger
                 id="daily-prayer-season"
@@ -178,7 +225,7 @@ export default function DailyPrayersContent() {
                 <SelectValue placeholder="Escolha o tempo litúrgico" />
               </SelectTrigger>
               <SelectContent className="z-[100] rounded-xl border border-ancient-gold/30 !bg-cathedral-stone text-parchment shadow-2xl shadow-black/70">
-                {seasons.map((item) => (
+                {[{ value: "auto", label: `Automático — ${automaticLabel}` }, ...seasons].map((item) => (
                   <SelectItem
                     key={item.value}
                     value={item.value}
@@ -190,21 +237,21 @@ export default function DailyPrayersContent() {
               </SelectContent>
             </Select>
             <p className="font-inter text-xs leading-relaxed text-parchment/60 sm:col-span-2 lg:col-span-1">
-              A seleção ajusta a lição breve da Prima e escolhe a antífona mariana pascal. Defina conforme o calendário litúrgico tradicional.
+              A seleção automática segue o calendário litúrgico tradicional e ajusta a lição breve da Prima e a antífona mariana pascal. Você também pode escolher outro tempo manualmente.
             </p>
           </CardContent>
         </Card>
 
         {prayerTime === "morning" ? (
           <>
-            <PrayerBlock title="Orações iniciais" textClassName={textClassName}>
+            <PrayerBlock title="Orações iniciais" textClassName={textClassName} latin={la.initial}>
               <p>Em nome do Padre, e do Filho, e do Espírito Santo. Amém.</p>
               <p><span className="font-semibold text-ancient-gold">Padre nosso.</span> Padre nosso, que estais nos céus, santificado seja o vosso Nome; venha a nós o vosso reino; seja feita a vossa vontade, assim na terra como no céu. O pão nosso de cada dia nos dai hoje. Perdoai-nos as nossas dívidas, assim como nós perdoamos aos nossos devedores. E não nos deixeis cair em tentação, mas livrai-nos do mal. Amém.</p>
               <p><span className="font-semibold text-ancient-gold">Ave, Maria.</span> Ave, Maria, cheia de graça, o Senhor é convosco; bendita sois vós entre as mulheres, e bendito é o fruto de vosso ventre, Jesus. Santa Maria, Mãe de Deus, rogai por nós, pecadores, agora e na hora de nossa morte. Amém.</p>
               <p><span className="font-semibold text-ancient-gold">Creio em Deus.</span> Creio em Deus Padre, todo-poderoso, Criador do céu e da terra. E em Jesus Cristo, um só seu Filho, Nosso Senhor, o qual foi concebido do Espírito Santo; nasceu de Maria Virgem; padeceu sob o poder de Pôncio Pilatos; foi crucificado, morto e sepultado; desceu aos infernos; ao terceiro dia ressurgiu dos mortos; subiu aos céus; está assentado à mão direita de Deus Padre, todo-poderoso, de onde há de vir a julgar os vivos e os mortos. Creio no Espírito Santo; na Santa Igreja Católica; na comunhão dos Santos; na remissão dos pecados; na ressurreição da carne; na vida eterna. Amém.</p>
             </PrayerBlock>
 
-            <PrayerBlock title="Invocação e hino da Prima" textClassName={textClassName}>
+            <PrayerBlock title="Invocação e hino da Prima" textClassName={textClassName} latin={`${la.primeInvocation}\n${penitentialSeason ? "Laus tibi, Dómine, Rex ætérnæ glóriæ." : "Allelúja."}\n\n${la.primeHymn}`}>
               <Response kind="V.">Ó Deus, vinde em meu auxílio.</Response>
               <Response kind="R.">Senhor, apressai-Vos em me socorrer.</Response>
               <p>Glória ao Padre, e ao Filho, e ao Espírito Santo. Assim como era no princípio, agora e sempre, e por todos os séculos dos séculos. Amém. {penitentialSeason ? "Louvor a Vós, Senhor, Rei da eterna glória." : "Aleluia."}</p>
@@ -216,7 +263,7 @@ export default function DailyPrayersContent() {
               <p>Glória a Deus Padre, glória ao seu Filho Unigênito, glória ao Espírito Consolador, agora e por todos os séculos. Amém.</p>
             </PrayerBlock>
 
-            <PrayerBlock title="Capítulo e responsório breve" textClassName={textClassName}>
+            <PrayerBlock title="Capítulo e responsório breve" textClassName={textClassName} latin={la.primeChapter}>
               <p>Ao Rei dos séculos, imortal e invisível, ao Deus único, honra e glória pelos séculos. Amém.</p>
               <Response kind="R.">Demos graças a Deus.</Response>
               <p><span className="font-semibold text-ancient-gold">V.</span> Cristo, Filho de Deus vivo, tende piedade de nós.</p>
@@ -233,7 +280,7 @@ export default function DailyPrayersContent() {
               <Response kind="R.">Amém.</Response>
             </PrayerBlock>
 
-            <PrayerBlock title="Conclusão da Prima" textClassName={textClassName}>
+            <PrayerBlock title="Conclusão da Prima" textClassName={textClassName} latin={la.primeConclusion}>
               <Response kind="V.">Bendigamos ao Senhor.</Response>
               <Response kind="R.">Demos graças a Deus.</Response>
               <p className="text-sm italic text-parchment/70">Neste ponto, nas catedrais e nos mosteiros, lê-se o martirológio. Podem ser mencionados, segundo o calendário, a festa do dia e os Santos dos quais se faz memória. Em seguida continua-se:</p>
@@ -259,7 +306,7 @@ export default function DailyPrayersContent() {
               <Response kind="R.">Amém.</Response>
             </PrayerBlock>
 
-            <PrayerBlock title="Lição breve conforme o tempo litúrgico" textClassName={textClassName}>
+            <PrayerBlock title="Lição breve conforme o tempo litúrgico" textClassName={textClassName} latin={`${shortLessonsLatin[season]}\n\n${la.primeLessonConclusion}`}>
               <p>{shortLessons[season]}</p>
               <Response kind="V.">E Vós, Senhor, tende piedade de nós.</Response>
               <Response kind="R.">Demos graças a Deus.</Response>
@@ -279,13 +326,13 @@ export default function DailyPrayersContent() {
               <Response kind="R.">Amém.</Response>
             </PrayerBlock>
 
-            <PrayerBlock title={paschalTime ? "Regina Caeli" : "Angelus"} textClassName={textClassName} note={paschalTime ? "No Tempo Pascal, o Regina Caeli substitui o Angelus." : "A edição do missal registra indulgências ligadas à recitação devota do Angelus."}>
+            <PrayerBlock title={paschalTime ? "Regina Caeli" : "Angelus"} textClassName={textClassName} latin={paschalTime ? la.regina : la.angelus} note={paschalTime ? "No Tempo Pascal, o Regina Caeli substitui o Angelus." : "A edição do missal registra indulgências ligadas à recitação devota do Angelus."}>
               {paschalTime ? <ReginaCaeliText /> : <AngelusText />}
             </PrayerBlock>
           </>
         ) : (
           <>
-            <PrayerBlock title="Preparação para o repouso" textClassName={textClassName}>
+            <PrayerBlock title="Preparação para o repouso" textClassName={textClassName} latin={la.preparation}>
               <p>Conceda-nos o Senhor onipotente uma noite tranquila e um termo feliz!</p>
               <Response kind="R.">Amém.</Response>
               <p><span className="font-semibold text-ancient-gold">Leitura de São Pedro.</span> Irmãos: Sede sóbrios e vigiai, porque vosso adversário, o demônio, como um leão a rugir, anda ao redor de vós, buscando a quem devorar. Resisti-lhe, firmes na fé.</p>
@@ -311,7 +358,7 @@ export default function DailyPrayersContent() {
               </div>
             </PrayerBlock>
 
-            <PrayerBlock title="Confissão e súplicas de perdão" textClassName={textClassName}>
+            <PrayerBlock title="Confissão e súplicas de perdão" textClassName={textClassName} latin={la.confession}>
               <p><span className="font-semibold text-ancient-gold">Confissão.</span> Eu, pecador, me confesso a Deus todo-poderoso, à Bem-aventurada sempre Virgem Maria, ao bem-aventurado São Miguel Arcanjo, ao bem-aventurado São João Batista, aos santos Apóstolos Pedro e Paulo e a todos os Santos, que pequei muitas vezes, por pensamentos, palavras e obras, por minha culpa, minha culpa, minha tão grande culpa. Portanto, rogo à Bem-aventurada sempre Virgem Maria, ao bem-aventurado São Miguel Arcanjo, ao bem-aventurado São João Batista, aos santos Apóstolos Pedro e Paulo e a todos os Santos que roguem a Deus Nosso Senhor por mim.</p>
               <p>O Deus onipotente se compadeça de nós e, perdoados os nossos pecados, nos conduza à vida eterna.</p>
               <Response kind="R.">Amém.</Response>
@@ -324,7 +371,7 @@ export default function DailyPrayersContent() {
               <p>Glória ao Padre, e ao Filho, e ao Espírito Santo. Assim como era no princípio, agora e sempre, e por todos os séculos dos séculos. Amém.</p>
             </PrayerBlock>
 
-            <PrayerBlock title="Cântico — Nunc dimittis" textClassName={textClassName}>
+            <PrayerBlock title="Cântico — Nunc dimittis" textClassName={textClassName} latin={la.canticle}>
               <p className="font-semibold text-ancient-gold">Antífona</p>
               <p>Salvai-nos.</p>
               <p>Agora, Senhor, despedi em paz o vosso Servo, segundo a vossa palavra.</p>
@@ -336,13 +383,13 @@ export default function DailyPrayersContent() {
               <p>Salvai-nos, Senhor, enquanto estamos acordados, e guardai-nos durante o sono, a fim de que vigiemos com o Cristo e descansemos em paz.</p>
             </PrayerBlock>
 
-            <PrayerBlock title="Hino" textClassName={textClassName}>
+            <PrayerBlock title="Hino" textClassName={textClassName} latin={la.nightHymn}>
               <p>Antes que a luz desapareça, nós Vos suplicamos, Criador de todas as coisas, que sejais, por vossa clemência, nosso protetor e nosso guarda.</p>
               <p>Longe de nós os sonhos e os fantasmas da noite! Reprimi o nosso inimigo, a fim de que nada manche os nossos corpos.</p>
               <p>Concedei-nos esta graça, ó Pai misericordioso, e Vós, ó Filho Unigênito, que reinais com o Espírito Consolador, por todos os séculos. Amém.</p>
             </PrayerBlock>
 
-            <PrayerBlock title="Capítulo e responsório" textClassName={textClassName}>
+            <PrayerBlock title="Capítulo e responsório" textClassName={textClassName} latin={la.nightChapter}>
               <p>Vós, Senhor, estais conosco, e foi invocado o vosso santo Nome em nosso favor; não nos abandoneis, ó Senhor, nosso Deus.</p>
               <Response kind="R.">Demos graças a Deus.</Response>
               <Response kind="V.">Guardai-nos, Senhor, como à pupila dos olhos.</Response>
@@ -365,7 +412,7 @@ export default function DailyPrayersContent() {
               <Response kind="R.">Amém.</Response>
             </PrayerBlock>
 
-            <PrayerBlock title={paschalTime ? "Regina Caeli" : "Salve Rainha"} textClassName={textClassName} note={paschalTime ? "Durante o Tempo Pascal, o Regina Caeli substitui a Salve Rainha." : undefined}>
+            <PrayerBlock title={paschalTime ? "Regina Caeli" : "Salve Rainha"} textClassName={textClassName} latin={paschalTime ? la.regina : la.salve} note={paschalTime ? "Durante o Tempo Pascal, o Regina Caeli substitui a Salve Rainha." : undefined}>
               {paschalTime ? (
                 <ReginaCaeliText />
               ) : (
@@ -382,7 +429,7 @@ export default function DailyPrayersContent() {
         )}
 
         <footer className="text-center pt-5 pb-3 border-t border-ancient-gold/20 text-xs text-parchment/50 font-inter">
-          Missal Quotidiano — Dom Beda Keckeisen, O.S.B. · Transcrição fornecida pelo usuário, com correções tipográficas de OCR.
+          Missal Quotidiano — Dom Beda Keckeisen, O.S.B. · Transcrição fornecida pelo usuário, com correções tipográficas de OCR.<br />Latim: textos tradicionais cotejados com o <a className="underline" href="https://github.com/DivinumOfficium/divinum-officium" target="_blank" rel="noreferrer">Divinum Officium</a>. Adaptação devocional, não o Ofício completo.
         </footer>
       </div>
     </main>
