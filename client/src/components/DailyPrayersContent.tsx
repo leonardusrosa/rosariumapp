@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Card, CardContent } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -51,49 +53,90 @@ function PrayerBlock({
   const [language, setLanguage] = useState<"latin" | "portuguese">("latin");
   const showLatin = !!latin && (!isMobile || language === "latin");
   const showPortuguese = !latin || !isMobile || language === "portuguese";
+
   return (
-    <Card className="sacred-content-card rounded-2xl sacred-border animate-fade-in-up">
-      <CardContent className="p-5 sm:p-7">
-        <div className="text-center mb-5">
-          <h3 className="font-cinzel text-lg sm:text-xl font-medium text-ancient-gold sacred-header-glow">
-            {title}
-          </h3>
-          <div className="w-16 h-0.5 bg-gradient-to-r from-transparent via-[var(--ancient-gold)] to-transparent mx-auto mt-3 rounded-full" />
-        </div>
-        {latin && isMobile && (
-          <div className="flex justify-center mb-4">
-            <div className="flex bg-cathedral-dark/30 rounded-lg p-1 border border-ancient-gold/20" role="group" aria-label="Idioma da oração">
-              {(["latin", "portuguese"] as const).map(value => (
-                <button key={value} type="button" aria-pressed={language === value}
-                  onClick={() => setLanguage(value)}
-                  className={`px-3 py-1 text-sm rounded-md transition-colors ${language === value ? "bg-ancient-gold/20 text-ancient-gold border border-ancient-gold/50" : "text-parchment/70 hover:text-parchment"}`}>
-                  {value === "latin" ? "Latim" : "Português"}
-                </button>
-              ))}
+    <Collapsible defaultOpen={true}>
+      <Card className="sacred-content-card rounded-2xl sacred-border animate-fade-in-up transition-all duration-700 ease-in-out">
+        <CardContent className="p-8">
+          <CollapsibleTrigger asChild>
+            <div className="text-center mb-8 cursor-pointer group">
+              <h2 className="font-cinzel text-2xl font-medium text-ancient-gold sacred-header-glow mb-3 flex items-center justify-center">
+                <span>{title}</span>
+                <ChevronDown className="w-5 h-5 ml-3 text-ancient-gold transition-transform duration-200 group-data-[state=closed]:rotate-180" />
+              </h2>
+              <div className="w-20 h-0.5 bg-gradient-to-r from-transparent via-[var(--ancient-gold)] to-transparent mx-auto rounded-full" />
             </div>
-          </div>
-        )}
-        <div className={`grid gap-6 ${latin && !isMobile ? "grid-cols-2" : "grid-cols-1"}`}>
-          {showLatin && (
-            <div lang="la" className={`min-w-0 prayer-latin font-cormorant text-parchment leading-relaxed whitespace-pre-wrap break-words ${textClassName}`}>
-              {!isMobile && <p className="font-inter text-xs uppercase tracking-wider text-ancient-gold mb-3">Latim</p>}
-              {latin}
+          </CollapsibleTrigger>
+
+          <CollapsibleContent>
+            {latin && isMobile && (
+              <div className="flex justify-center mb-4">
+                <div className="flex bg-cathedral-dark/30 rounded-lg p-1 border border-ancient-gold/20" role="group" aria-label="Idioma da oração">
+                  <button
+                    type="button"
+                    aria-pressed={language === "latin"}
+                    onClick={() => setLanguage("latin")}
+                    className={`px-3 py-1 text-sm rounded-md transition-all duration-200 ${
+                      language === "latin"
+                        ? "bg-ancient-gold/20 text-ancient-gold border border-ancient-gold/50 shadow-sm"
+                        : "text-parchment/70 hover:text-parchment hover:bg-ancient-gold/10"
+                    }`}
+                  >
+                    Latim
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={language === "portuguese"}
+                    onClick={() => setLanguage("portuguese")}
+                    className={`px-3 py-1 text-sm rounded-md transition-all duration-200 ml-1 ${
+                      language === "portuguese"
+                        ? "bg-ancient-gold/20 text-ancient-gold border border-ancient-gold/50 shadow-sm"
+                        : "text-parchment/70 hover:text-parchment hover:bg-ancient-gold/10"
+                    }`}
+                  >
+                    Português
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="prayer-grid">
+              {showLatin && (
+                <div className="prayer-column">
+                  <div className="prayer-content">
+                    <div
+                      lang="la"
+                      className={`prayer-latin ${textClassName}`}
+                      style={{ whiteSpace: "pre-wrap" }}
+                    >
+                      {latin}
+                    </div>
+                  </div>
+                </div>
+              )}
+              {showPortuguese && (
+                <div className={`prayer-column ${!latin ? "col-span-full" : ""}`}>
+                  <div className="prayer-content">
+                    <div
+                      lang="pt-BR"
+                      className={`prayer-portuguese ${textClassName}`}
+                    >
+                      {children}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
-          )}
-          {showPortuguese && (
-            <div lang="pt-BR" className={`min-w-0 prayer-content font-crimson text-parchment text-justify leading-relaxed space-y-3 ${textClassName}`}>
-              {latin && !isMobile && <p className="font-inter text-xs uppercase tracking-wider text-ancient-gold mb-3">Português</p>}
-              {children}
-            </div>
-          )}
-        </div>
-        {note && (
-          <p className="mt-5 pt-4 border-t border-ancient-gold/20 text-xs sm:text-sm text-parchment/60 font-inter leading-relaxed">
-            {note}
-          </p>
-        )}
-      </CardContent>
-    </Card>
+
+            {note && (
+              <p className="mt-5 pt-4 border-t border-ancient-gold/20 text-xs sm:text-sm text-parchment/60 font-inter leading-relaxed">
+                {note}
+              </p>
+            )}
+          </CollapsibleContent>
+        </CardContent>
+      </Card>
+    </Collapsible>
   );
 }
 
