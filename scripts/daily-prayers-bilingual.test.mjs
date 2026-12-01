@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dailyPrayerLatin, shortLessonsLatin } from '../client/src/lib/dailyPrayerLatin.ts';
+
+const component = readFileSync(new URL('../client/src/components/DailyPrayersContent.tsx', import.meta.url), 'utf8');
+
+test('traditional Latin prayer blocks are present and all UI references resolve', () => {
+  assert.equal(Object.keys(dailyPrayerLatin).length, 14);
+  for (const [, key] of component.matchAll(/\bla\.(\w+)/g)) {
+    assert.ok(dailyPrayerLatin[key]?.trim(), key);
+  }
+  assert.equal((component.match(/latin=\{/g) || []).length, 12);
+});
+
+test('seasonal lessons cover all existing prayer variants', () => {
+  assert.deepEqual(Object.keys(shortLessonsLatin).sort(), ['advent','easter','lent','ordinary','passion','septuagesima']);
+  assert.equal(shortLessonsLatin.ordinary, shortLessonsLatin.septuagesima);
+  assert.match(component, /shortLessonsLatin\[season\]/);
+});
+
+test('historical source directives do not leak into displayed text', () => {
+  for (const [key, value] of Object.entries({...dailyPrayerLatin, ...shortLessonsLatin})) {
+    assert.ok(value.trim(), key);
+    assert.doesNotMatch(value, /<[^>]+>|\{::\}|\/:|\$[A-Za-z]|@Psalterium|^[vr]\. /m, key);
+  }
+});
+
+test('traditional prayers retain representative incipits and devotional exception', () => {
+  assert.match(dailyPrayerLatin.initial, /Credo in Deum,/);
+  assert.match(dailyPrayerLatin.primeHymn, /^Jam lucis orto sídere/);
+  assert.match(dailyPrayerLatin.nightHymn, /^Te lucis ante términum/);
+  assert.match(dailyPrayerLatin.confession, /mea culpa, mea culpa, mea máxima culpa/);
+  assert.match(dailyPrayerLatin.salve, /Grátiam tuam/);
+  assert.match(component, /title="Exame de consciência" textClassName=\{textClassName\}>/);
+});
+
+test('mobile language choice and automatic/manual season remain available', () => {
+  assert.match(component, /aria-pressed=\{language === value\}/);
+  assert.match(component, /useState<SeasonSelection>\("auto"\)/);
+  assert.match(component, /seasonSelection === "auto" \? automaticSeason : seasonSelection/);
+});
