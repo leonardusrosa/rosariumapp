@@ -8,7 +8,10 @@ self.addEventListener('install', event => {
     const cache = await caches.open(SHELL);
     await cache.addAll(PRECACHE.map(url => new Request(url, { cache:'reload', credentials:'omit' })));
   })());
-  // No skipWaiting: an open prayer continues using its current version.
+  // Wait for an explicit user action so an open prayer is not interrupted.
+});
+self.addEventListener('message', event => {
+  if (event.data?.type === 'SKIP_WAITING') event.waitUntil(self.skipWaiting());
 });
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
