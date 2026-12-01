@@ -4,30 +4,33 @@ import { readFileSync } from 'node:fs';
 
 const daily = readFileSync(new URL('../client/src/components/DailyPrayersContent.tsx', import.meta.url), 'utf8');
 const rosary = readFileSync(new URL('../client/src/components/PrayerContent.tsx', import.meta.url), 'utf8');
+const styles = readFileSync(new URL('../client/src/index.css', import.meta.url), 'utf8');
 
 test('daily prayer cards reuse the Rosary sacred card and heading treatment', () => {
-  for (const pattern of [
-    /sacred-content-card rounded-2xl sacred-border animate-fade-in-up/,
-    /<CardContent className="p-8">/,
-    /font-cinzel text-2xl font-medium text-ancient-gold sacred-header-glow/,
-    /w-20 h-0\.5 bg-gradient-to-r/,
-    /<Collapsible defaultOpen=\{true\}>/,
+  for (const value of [
+    'sacred-content-card rounded-2xl sacred-border animate-fade-in-up',
+    '<CardContent className="p-8">',
+    'font-cinzel text-2xl font-medium text-ancient-gold sacred-header-glow',
+    'w-20 h-0.5 bg-gradient-to-r from-transparent via-[var(--ancient-gold)] to-transparent',
+    '<Collapsible defaultOpen={true}>',
   ]) {
-    assert.match(daily, pattern);
-    assert.match(rosary, pattern);
+    assert.ok(daily.includes(value), `Daily prayers missing: ${value}`);
+    assert.ok(rosary.includes(value), `Rosary reference missing: ${value}`);
   }
 });
 
-test('daily bilingual columns reuse the Rosary typography and responsive grid', () => {
-  for (const pattern of [
-    /className="prayer-grid"/,
-    /className="prayer-column"/,
-    /className=\{\`prayer-latin \\?\$\{textClassName\}\`\}/,
-    /className=\{\`prayer-portuguese \\?\$\{textClassName\}\`\}/,
-    /lang="la"/,
-    /lang="pt-BR"/,
-  ]) assert.match(daily, pattern);
-  assert.match(daily, /font-family: var\(--font-cormorant\)/);
+test('daily bilingual columns reuse the Rosary responsive grid and typography classes', () => {
+  for (const value of [
+    'className="prayer-grid"',
+    'className="prayer-column"',
+    'className={`prayer-latin ${textClassName}`}',
+    'className={`prayer-portuguese ${textClassName}`}',
+    'lang="la"',
+    'lang="pt-BR"',
+  ]) assert.ok(daily.includes(value), `Daily prayers missing: ${value}`);
+  assert.match(styles, /\.prayer-grid\s*\{\s*display: grid;\s*grid-template-columns: 1fr 1fr;/);
+  assert.match(styles, /\.prayer-latin\s*\{[^}]*font-family: var\(--font-cormorant\)/s);
+  assert.match(styles, /\.prayer-portuguese\s*\{[^}]*font-family: var\(--font-crimson\)/s);
 });
 
 test('mobile language selector matches Rosary labels, selected state, and Latin-first default', () => {
