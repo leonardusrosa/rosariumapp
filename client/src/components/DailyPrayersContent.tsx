@@ -83,7 +83,6 @@ function PrayerBlock({
           {showPortuguese && (
             <div lang="pt-BR" className={`min-w-0 prayer-content font-crimson text-parchment text-justify leading-relaxed space-y-3 ${textClassName}`}>
               {latin && !isMobile && <p className="font-inter text-xs uppercase tracking-wider text-ancient-gold mb-3">Português</p>}
-              {!latin && <p className="font-inter text-xs text-parchment/60">Texto devocional em português; original latino não identificado.</p>}
               {children}
             </div>
           )}
