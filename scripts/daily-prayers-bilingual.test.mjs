@@ -36,7 +36,7 @@ test('traditional prayers retain representative incipits and devotional exceptio
 });
 
 test('mobile language choice and automatic/manual season remain available', () => {
-  assert.match(component, /aria-pressed=\{language === value\}/);
+  assert.match(component, /aria-pressed=\{language === "latin"\}/);\n  assert.match(component, /aria-pressed=\{language === "portuguese"\}/);
   assert.match(component, /useState<SeasonSelection>\("auto"\)/);
   assert.match(component, /seasonSelection === "auto" \? automaticSeason : seasonSelection/);
 });
