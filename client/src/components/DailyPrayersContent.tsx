@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,9 +10,10 @@ import {
 } from "@/components/ui/select";
 import { useFontSize } from "@/hooks/useFontSize";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { getLiturgicalSeason, type LiturgicalSeason } from "@/lib/liturgicalSeason";
 
 type PrayerTime = "morning" | "night";
-type LiturgicalSeason = "ordinary" | "advent" | "septuagesima" | "lent" | "passion" | "easter";
+type SeasonSelection = "auto" | LiturgicalSeason;
 
 const seasons: { value: LiturgicalSeason; label: string }[] = [
   { value: "ordinary", label: "Durante o ano" },
@@ -111,7 +112,21 @@ function ReginaCaeliText() {
 
 export default function DailyPrayersContent() {
   const [prayerTime, setPrayerTime] = useState<PrayerTime>("morning");
-  const [season, setSeason] = useState<LiturgicalSeason>("ordinary");
+  const [seasonSelection, setSeasonSelection] = useState<SeasonSelection>("auto");
+  const [automaticSeason, setAutomaticSeason] = useState(getLiturgicalSeason);
+  const season = seasonSelection === "auto" ? automaticSeason : seasonSelection;
+  const automaticLabel = seasons.find(item => item.value === automaticSeason)?.label;
+  useEffect(() => {
+    const refreshSeason = () => setAutomaticSeason(getLiturgicalSeason());
+    const timer = window.setInterval(refreshSeason, 60_000);
+    window.addEventListener("focus", refreshSeason);
+    document.addEventListener("visibilitychange", refreshSeason);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshSeason);
+      document.removeEventListener("visibilitychange", refreshSeason);
+    };
+  }, []);
   const { getFontSizeClass, getLineHeightClass, getLetterSpacingClass } = useFontSize();
   const isMobile = useIsMobile();
   const textClassName = `${getFontSizeClass()} ${getLineHeightClass()} ${getLetterSpacingClass()}`;
@@ -167,8 +182,8 @@ export default function DailyPrayersContent() {
               Tempo litúrgico
             </label>
             <Select
-              value={season}
-              onValueChange={(value) => setSeason(value as LiturgicalSeason)}
+              value={seasonSelection}
+              onValueChange={(value) => setSeasonSelection(value as SeasonSelection)}
             >
               <SelectTrigger
                 id="daily-prayer-season"
@@ -178,7 +193,7 @@ export default function DailyPrayersContent() {
                 <SelectValue placeholder="Escolha o tempo litúrgico" />
               </SelectTrigger>
               <SelectContent className="z-[100] rounded-xl border border-ancient-gold/30 !bg-cathedral-stone text-parchment shadow-2xl shadow-black/70">
-                {seasons.map((item) => (
+                {[{ value: "auto", label: `Automático — ${automaticLabel}` }, ...seasons].map((item) => (
                   <SelectItem
                     key={item.value}
                     value={item.value}
@@ -190,7 +205,7 @@ export default function DailyPrayersContent() {
               </SelectContent>
             </Select>
             <p className="font-inter text-xs leading-relaxed text-parchment/60 sm:col-span-2 lg:col-span-1">
-              A seleção ajusta a lição breve da Prima e escolhe a antífona mariana pascal. Defina conforme o calendário litúrgico tradicional.
+              A seleção automática segue o calendário litúrgico tradicional e ajusta a lição breve da Prima e a antífona mariana pascal. Você também pode escolher outro tempo manualmente.
             </p>
           </CardContent>
         </Card>
