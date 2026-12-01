@@ -13,7 +13,7 @@ export function isPrayerImageSource(value: string): boolean {
   if (/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value)) {
     return value.length <= MAX_EMBEDDED_LENGTH;
   }
-  if (value.length > 2048 || /[\s<>"']/u.test(value)) return false;
+  if (value.length > 2048 || /[\s<>"']/.test(value)) return false;
   try {
     const url = new URL(value);
     return url.protocol === "https:" && !!url.hostname && !url.username && !url.password;
