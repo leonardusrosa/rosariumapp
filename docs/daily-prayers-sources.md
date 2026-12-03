@@ -32,3 +32,5 @@ Editorial decisions:
 Regression tests: `npx tsx --test scripts/daily-prayers-bilingual.test.mjs scripts/daily-prayers-visual-parity.test.mjs scripts/prayer-language.test.mjs`.
 
 - Follow-up (2026-12-03): removed the Salve Regina / Regina Caeli block from the evening devotional sequence at the user's request. The morning Angelus / Regina Caeli and Rosary remain unchanged; the historical Latin source text is retained.
+
+- Follow-up: placed spiritual communion after Indulgentiam and before Converte nos, retaining the complete penitential sequence. The final full Libera me refrain was omitted in both languages at the user's request, as an abbreviated private devotion rather than the complete liturgical responsory.
