@@ -18,3 +18,15 @@ Editorial decisions:
 - Source notation, chant markers and formatting were normalized; traditional spelling is retained. The Portuguese transcription was not independently checked against a scan of the missal in this change.
 - Vercel reported success for c955362. Static comparison against 81fa1f7 verified that Portuguese prayer content and ordering are unchanged, apart from adding the Latin props. Browser verification and independent review against the original Dom Beda edition remain pending.
 - Regression tests: `npx tsx --test scripts/daily-prayers-bilingual.test.mjs scripts/liturgical-season.test.mjs`.
+
+## Evening devotional additions (2026-12-03)
+
+- Spiritual communion: Portuguese transcribed from the supplied image, including the concluding invocation to Jesus; the Latin is an editorial translation of this exact version, not claimed to be a historical text.
+- Angele Dei: traditional Latin formula, corroborated by https://preces-latinae.org/thesaurus/Basics/AngeleDei.html.
+- Libera me, Domine: Roman responsory of the Office of the Dead, with its verses and repetitions, corroborated by https://repertoire.crccm.org/display?id=622237698e6e82481e7c661a. Portuguese is an editorial translation. The singular incipit is retained.
+- The first two Marian petitions are user-provided devotions; grammar and capitalization were reviewed and their Latin translations are editorial, not historical attributions. The third is the traditional O Domina mea (https://www.preces-latinae.org/thesaurus/BVM/ODomMeaMater.html). Each includes one full Ave Maria. The Sign of the Cross closes the sequence.
+- These additions are private devotions, not represented as part of Dom Beda's original transcription or the canonical office.
+- Language selections persist locally per prayer card on the same browser/device, independently for the Rosary and daily prayers. The desktop bilingual layout and Latin-first default are retained.
+- The existing custom Novena à Imaculada Conceição (database record 24) was separately corrected in place: the concluding Tota Pulchra versicle, response and collect from the supplied image were added to all nine days in both languages. A checksum-guarded update returned nine Latin and nine Portuguese matches; no other custom prayer rows were updated.
+
+Regression tests: `npx tsx --test scripts/daily-prayers-bilingual.test.mjs scripts/daily-prayers-visual-parity.test.mjs scripts/prayer-language.test.mjs`.
