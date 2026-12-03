@@ -414,15 +414,18 @@ export default function DailyPrayersContent() {
               <Response kind="R.">Amém.</Response>
               <p>Indulgência, absolvição e remissão dos nossos pecados conceda-nos o Senhor onipotente e misericordioso.</p>
               <Response kind="R.">Amém.</Response>
+            </PrayerBlock>
+
+            <PrayerBlock key="night-communion" prayerId="night-communion" title="Comunhão Espiritual" textClassName={textClassName} latin={la.spiritualCommunion} note="Em silêncio. Texto português fornecido; tradução latina editorial.">
+              <p>Creio, meu Jesus, que estais presente no Santíssimo Sacramento do Altar. Amo-Vos sobre todas as coisas e minha alma suspira por Vós. Mas como agora não posso receber-Vos sacramentalmente, vinde espiritualmente ao meu coração. E como se Vos tivesse recebido, uno-me inteiramente a Vós; não consintais, Senhor, que de Vós jamais me separe. Ó Jesus, Sumo Bem, tocai-me o coração e inflamai-me no Vosso divino amor, e que nele permaneça abrasado para sempre. Amém.</p>
+            </PrayerBlock>
+
+            <PrayerBlock key="night-invocation" prayerId="night-invocation" title="Invocação" textClassName={textClassName} latin={la.nightInvocation}>
               <Response kind="V.">Convertei-nos, ó Deus, que sois a nossa salvação.</Response>
               <Response kind="R.">Afastai a vossa ira de nós.</Response>
               <Response kind="V.">Ó Deus, vinde em meu auxílio.</Response>
               <Response kind="R.">Senhor, apressai-Vos em me socorrer.</Response>
               <p>Glória ao Padre, e ao Filho, e ao Espírito Santo. Assim como era no princípio, agora e sempre, e por todos os séculos dos séculos. Amém.</p>
-            </PrayerBlock>
-
-            <PrayerBlock key="night-communion" prayerId="night-communion" title="Comunhão Espiritual" textClassName={textClassName} latin={la.spiritualCommunion} note="Em silêncio. Texto português fornecido; tradução latina editorial.">
-              <p>Creio, meu Jesus, que estais presente no Santíssimo Sacramento do Altar. Amo-Vos sobre todas as coisas e minha alma suspira por Vós. Mas como agora não posso receber-Vos sacramentalmente, vinde espiritualmente ao meu coração. E como se Vos tivesse recebido, uno-me inteiramente a Vós; não consintais, Senhor, que de Vós jamais me separe. Ó Jesus, Sumo Bem, tocai-me o coração e inflamai-me no Vosso divino amor, e que nele permaneça abrasado para sempre. Amém.</p>
             </PrayerBlock>
 
             <PrayerBlock key="night-canticle" prayerId="night-canticle" title="Cântico — Nunc dimittis" textClassName={textClassName} latin={la.canticle}>
@@ -470,14 +473,13 @@ export default function DailyPrayersContent() {
               <p>Santo Anjo do Senhor, meu zeloso guardador, se a ti me confiou a piedade divina, sempre me rege, guarda, governa e ilumina. Amém.</p>
             </PrayerBlock>
 
-            <PrayerBlock key="night-libera-me" prayerId="night-libera-me" title="Libera me, Domine" textClassName={textClassName} latin={la.liberaMe} note="Responsório tradicional do Ofício dos Defuntos, aqui acrescentado como devoção privada.">
+            <PrayerBlock key="night-libera-me" prayerId="night-libera-me" title="Libera me, Domine" textClassName={textClassName} latin={la.liberaMe} note="Responsório do Ofício dos Defuntos, adaptado para devoção privada, sem a repetição final.">
               <Response kind="R.">Livrai-me, Senhor, da morte eterna, naquele dia tremendo, quando os céus e a terra forem abalados, quando vierdes julgar o mundo pelo fogo.</Response>
               <Response>Estou trêmulo e cheio de temor, quando vier o juízo e a ira que se aproxima.</Response>
               <Response kind="R.">Quando os céus e a terra forem abalados.</Response>
               <Response>Aquele dia, dia de ira, de calamidade e de miséria, dia grande e muito amargo.</Response>
               <Response kind="R.">Quando vierdes julgar o mundo pelo fogo.</Response>
               <Response>Dai-lhes, Senhor, o repouso eterno, e brilhe para eles a luz perpétua.</Response>
-              <Response kind="R.">Livrai-me, Senhor, da morte eterna, naquele dia tremendo, quando os céus e a terra forem abalados, quando vierdes julgar o mundo pelo fogo.</Response>
             </PrayerBlock>
 
             <PrayerBlock key="night-marian-protection" prayerId="night-marian-protection" title="Súplica pela graça de uma boa morte" textClassName={textClassName} latin={la.marianProtection} note="Oração devocional fornecida pelo usuário, com revisão gramatical e tradução latina editorial.">
