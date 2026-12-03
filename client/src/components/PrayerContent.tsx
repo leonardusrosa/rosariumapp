@@ -1,3 +1,4 @@
+import { readPrayerLanguage, writePrayerLanguage } from "@/lib/prayerLanguage";
 import { unpackPrayerContent } from "@/lib/prayerImage";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -88,12 +89,13 @@ export default function PrayerContent({
   // Helper function to get selected language for a prayer
   const getSelectedLanguage = (prayerKey: string): 'latin' | 'portuguese' => {
     if (!isMobile) return 'latin'; // Always show both on desktop
-    return mobileLanguageSelection[prayerKey] || 'latin'; // Default to Latin on mobile
+    return mobileLanguageSelection[prayerKey] ?? readPrayerLanguage(`rosary:${prayerKey}`);
   };
 
   // Helper function to set language for a prayer
   const setSelectedLanguage = (prayerKey: string, language: 'latin' | 'portuguese') => {
     if (isMobile) {
+      writePrayerLanguage(`rosary:${prayerKey}`, language);
       setMobileLanguageSelection(prev => ({
         ...prev,
         [prayerKey]: language
@@ -814,11 +816,11 @@ export default function PrayerContent({
 
                         <CollapsibleContent>
                           {/* Language selector for mobile */}
-                          <LanguageSelector prayerKey={`section-prayer-${section}-${index}`} />
+                          <LanguageSelector prayerKey={`section-prayer-${section}-${content.sections.indexOf(prayerSection)}`} />
                           
                           <div className="prayer-grid">
                             {/* Show both columns on desktop, single column on mobile based on selection */}
-                            {(!isMobile || getSelectedLanguage(`section-prayer-${section}-${index}`) === 'latin') && (
+                            {(!isMobile || getSelectedLanguage(`section-prayer-${section}-${content.sections.indexOf(prayerSection)}`) === 'latin') && (
                               <div className={`prayer-column ${isMobile ? 'col-span-2' : ''}`}>
                                 <div className="prayer-content">
                                   <div 
@@ -830,7 +832,7 @@ export default function PrayerContent({
                             )}
 
                             {/* Show both columns on desktop, single column on mobile based on selection */}
-                            {(!isMobile || getSelectedLanguage(`section-prayer-${section}-${index}`) === 'portuguese') && (
+                            {(!isMobile || getSelectedLanguage(`section-prayer-${section}-${content.sections.indexOf(prayerSection)}`) === 'portuguese') && (
                               <div className={`prayer-column ${isMobile ? 'col-span-2' : ''}`}>
                                 <div className="prayer-content">
                                   <div 

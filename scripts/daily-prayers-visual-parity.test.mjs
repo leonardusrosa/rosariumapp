@@ -34,7 +34,7 @@ test('daily bilingual columns reuse the Rosary responsive grid and typography cl
 });
 
 test('mobile language selector matches Rosary labels, selected state, and Latin-first default', () => {
-  assert.match(daily, /useState<"latin" \| "portuguese">\("latin"\)/);
+  assert.match(daily, /useState<PrayerLanguage>\(\(\) => readPrayerLanguage\(storageId\)\)/);
   assert.match(daily, /role="group" aria-label="Idioma da oração"/);
   assert.match(daily, /shadow-sm/);
   assert.match(daily, /hover:bg-ancient-gold\/10/);
@@ -43,7 +43,7 @@ test('mobile language selector matches Rosary labels, selected state, and Latin-
 });
 
 test('Exame de consciência stays Portuguese-only and spans the prayer card', () => {
-  const start = daily.indexOf('<PrayerBlock title="Exame de consciência"');
+  const start = daily.indexOf('title="Exame de consciência"');
   assert.notEqual(start, -1);
   const end = daily.indexOf('</PrayerBlock>', start);
   const exam = daily.slice(start, end);
