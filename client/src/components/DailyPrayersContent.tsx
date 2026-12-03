@@ -13,6 +13,7 @@ import {
 import { useFontSize } from "@/hooks/useFontSize";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { getLiturgicalSeason, type LiturgicalSeason } from "@/lib/liturgicalSeason";
+import { readPrayerLanguage, writePrayerLanguage, type PrayerLanguage } from "@/lib/prayerLanguage";
 import { dailyPrayerLatin as la, shortLessonsLatin } from "@/lib/dailyPrayerLatin";
 
 type PrayerTime = "morning" | "night";
@@ -38,19 +39,26 @@ const shortLessons: Record<LiturgicalSeason, string> = {
 
 function PrayerBlock({
   title,
+  prayerId,
   children,
   textClassName,
   note,
   latin,
 }: {
   title: string;
+  prayerId: string;
   children: ReactNode;
   textClassName: string;
   note?: string;
   latin?: string;
 }) {
   const isMobile = useIsMobile();
-  const [language, setLanguage] = useState<"latin" | "portuguese">("latin");
+  const storageId = `daily:${prayerId}`;
+  const [language, setLanguage] = useState<PrayerLanguage>(() => readPrayerLanguage(storageId));
+  const selectLanguage = (value: PrayerLanguage) => {
+    writePrayerLanguage(storageId, value);
+    setLanguage(value);
+  };
   const showLatin = !!latin && (!isMobile || language === "latin");
   const showPortuguese = !latin || !isMobile || language === "portuguese";
 
@@ -75,7 +83,7 @@ function PrayerBlock({
                   <button
                     type="button"
                     aria-pressed={language === "latin"}
-                    onClick={() => setLanguage("latin")}
+                    onClick={() => selectLanguage("latin")}
                     className={`px-3 py-1 text-sm rounded-md transition-all duration-200 ${
                       language === "latin"
                         ? "bg-ancient-gold/20 text-ancient-gold border border-ancient-gold/50 shadow-sm"
@@ -87,7 +95,7 @@ function PrayerBlock({
                   <button
                     type="button"
                     aria-pressed={language === "portuguese"}
-                    onClick={() => setLanguage("portuguese")}
+                    onClick={() => selectLanguage("portuguese")}
                     className={`px-3 py-1 text-sm rounded-md transition-all duration-200 ml-1 ${
                       language === "portuguese"
                         ? "bg-ancient-gold/20 text-ancient-gold border border-ancient-gold/50 shadow-sm"
@@ -222,7 +230,7 @@ export default function DailyPrayersContent() {
           <p className="font-inter text-sm sm:text-base text-parchment/70">
             Prima e Completas — Missal Quotidiano de Dom Beda Keckeisen, O.S.B.
           </p>
-          <p className="font-inter text-xs text-parchment/50 mt-1">Texto organizado a partir da transcrição da edição enviada</p>
+          <p className="font-inter text-xs text-parchment/50 mt-1">Texto organizado a partir da transcrição da edição enviada, com acréscimos devocionais</p>
         </header>
 
         <div className="grid grid-cols-2 gap-3">
@@ -286,14 +294,14 @@ export default function DailyPrayersContent() {
 
         {prayerTime === "morning" ? (
           <>
-            <PrayerBlock title="Orações iniciais" textClassName={textClassName} latin={la.initial}>
+            <PrayerBlock key="morning-initial" prayerId="morning-initial" title="Orações iniciais" textClassName={textClassName} latin={la.initial}>
               <p>Em nome do Padre, e do Filho, e do Espírito Santo. Amém.</p>
               <p><span className="font-semibold text-ancient-gold">Padre nosso.</span> Padre nosso, que estais nos céus, santificado seja o vosso Nome; venha a nós o vosso reino; seja feita a vossa vontade, assim na terra como no céu. O pão nosso de cada dia nos dai hoje. Perdoai-nos as nossas dívidas, assim como nós perdoamos aos nossos devedores. E não nos deixeis cair em tentação, mas livrai-nos do mal. Amém.</p>
               <p><span className="font-semibold text-ancient-gold">Ave, Maria.</span> Ave, Maria, cheia de graça, o Senhor é convosco; bendita sois vós entre as mulheres, e bendito é o fruto de vosso ventre, Jesus. Santa Maria, Mãe de Deus, rogai por nós, pecadores, agora e na hora de nossa morte. Amém.</p>
               <p><span className="font-semibold text-ancient-gold">Creio em Deus.</span> Creio em Deus Padre, todo-poderoso, Criador do céu e da terra. E em Jesus Cristo, um só seu Filho, Nosso Senhor, o qual foi concebido do Espírito Santo; nasceu de Maria Virgem; padeceu sob o poder de Pôncio Pilatos; foi crucificado, morto e sepultado; desceu aos infernos; ao terceiro dia ressurgiu dos mortos; subiu aos céus; está assentado à mão direita de Deus Padre, todo-poderoso, de onde há de vir a julgar os vivos e os mortos. Creio no Espírito Santo; na Santa Igreja Católica; na comunhão dos Santos; na remissão dos pecados; na ressurreição da carne; na vida eterna. Amém.</p>
             </PrayerBlock>
 
-            <PrayerBlock title="Invocação e hino da Prima" textClassName={textClassName} latin={`${la.primeInvocation}\n${penitentialSeason ? "Laus tibi, Dómine, Rex ætérnæ glóriæ." : "Allelúja."}\n\n${la.primeHymn}`}>
+            <PrayerBlock key="morning-hymn" prayerId="morning-hymn" title="Invocação e hino da Prima" textClassName={textClassName} latin={`${la.primeInvocation}\n${penitentialSeason ? "Laus tibi, Dómine, Rex ætérnæ glóriæ." : "Allelúja."}\n\n${la.primeHymn}`}>
               <Response kind="V.">Ó Deus, vinde em meu auxílio.</Response>
               <Response kind="R.">Senhor, apressai-Vos em me socorrer.</Response>
               <p>Glória ao Padre, e ao Filho, e ao Espírito Santo. Assim como era no princípio, agora e sempre, e por todos os séculos dos séculos. Amém. {penitentialSeason ? "Louvor a Vós, Senhor, Rei da eterna glória." : "Aleluia."}</p>
@@ -305,7 +313,7 @@ export default function DailyPrayersContent() {
               <p>Glória a Deus Padre, glória ao seu Filho Unigênito, glória ao Espírito Consolador, agora e por todos os séculos. Amém.</p>
             </PrayerBlock>
 
-            <PrayerBlock title="Capítulo e responsório breve" textClassName={textClassName} latin={la.primeChapter}>
+            <PrayerBlock key="morning-chapter" prayerId="morning-chapter" title="Capítulo e responsório breve" textClassName={textClassName} latin={la.primeChapter}>
               <p>Ao Rei dos séculos, imortal e invisível, ao Deus único, honra e glória pelos séculos. Amém.</p>
               <Response kind="R.">Demos graças a Deus.</Response>
               <p><span className="font-semibold text-ancient-gold">V.</span> Cristo, Filho de Deus vivo, tende piedade de nós.</p>
@@ -322,7 +330,7 @@ export default function DailyPrayersContent() {
               <Response kind="R.">Amém.</Response>
             </PrayerBlock>
 
-            <PrayerBlock title="Conclusão da Prima" textClassName={textClassName} latin={la.primeConclusion}>
+            <PrayerBlock key="morning-conclusion" prayerId="morning-conclusion" title="Conclusão da Prima" textClassName={textClassName} latin={la.primeConclusion}>
               <Response kind="V.">Bendigamos ao Senhor.</Response>
               <Response kind="R.">Demos graças a Deus.</Response>
               <p className="text-sm italic text-parchment/70">Neste ponto, nas catedrais e nos mosteiros, lê-se o martirológio. Podem ser mencionados, segundo o calendário, a festa do dia e os Santos dos quais se faz memória. Em seguida continua-se:</p>
@@ -348,7 +356,7 @@ export default function DailyPrayersContent() {
               <Response kind="R.">Amém.</Response>
             </PrayerBlock>
 
-            <PrayerBlock title="Lição breve conforme o tempo litúrgico" textClassName={textClassName} latin={`${shortLessonsLatin[season]}\n\n${la.primeLessonConclusion}`}>
+            <PrayerBlock key="morning-lesson" prayerId="morning-lesson" title="Lição breve conforme o tempo litúrgico" textClassName={textClassName} latin={`${shortLessonsLatin[season]}\n\n${la.primeLessonConclusion}`}>
               <p>{shortLessons[season]}</p>
               <Response kind="V.">E Vós, Senhor, tende piedade de nós.</Response>
               <Response kind="R.">Demos graças a Deus.</Response>
@@ -368,13 +376,13 @@ export default function DailyPrayersContent() {
               <Response kind="R.">Amém.</Response>
             </PrayerBlock>
 
-            <PrayerBlock title={paschalTime ? "Regina Caeli" : "Angelus"} textClassName={textClassName} latin={paschalTime ? la.regina : la.angelus} note={paschalTime ? "No Tempo Pascal, o Regina Caeli substitui o Angelus." : "A edição do missal registra indulgências ligadas à recitação devota do Angelus."}>
+            <PrayerBlock key={paschalTime ? "morning-antiphon-regina" : "morning-antiphon-ordinary"} prayerId={paschalTime ? "morning-antiphon-regina" : "morning-antiphon-ordinary"} title={paschalTime ? "Regina Caeli" : "Angelus"} textClassName={textClassName} latin={paschalTime ? la.regina : la.angelus} note={paschalTime ? "No Tempo Pascal, o Regina Caeli substitui o Angelus." : "A edição do missal registra indulgências ligadas à recitação devota do Angelus."}>
               {paschalTime ? <ReginaCaeliText /> : <AngelusText />}
             </PrayerBlock>
           </>
         ) : (
           <>
-            <PrayerBlock title="Preparação para o repouso" textClassName={textClassName} latin={la.preparation}>
+            <PrayerBlock key="night-preparation" prayerId="night-preparation" title="Preparação para o repouso" textClassName={textClassName} latin={la.preparation}>
               <p>Conceda-nos o Senhor onipotente uma noite tranquila e um termo feliz!</p>
               <Response kind="R.">Amém.</Response>
               <p><span className="font-semibold text-ancient-gold">Leitura de São Pedro.</span> Irmãos: Sede sóbrios e vigiai, porque vosso adversário, o demônio, como um leão a rugir, anda ao redor de vós, buscando a quem devorar. Resisti-lhe, firmes na fé.</p>
@@ -384,7 +392,7 @@ export default function DailyPrayersContent() {
               <Response kind="R.">Que fez o céu e a terra.</Response>
             </PrayerBlock>
 
-            <PrayerBlock title="Exame de consciência" textClassName={textClassName}>
+            <PrayerBlock key="night-examination" prayerId="night-examination" title="Exame de consciência" textClassName={textClassName}>
               <p>Faça-se uma pequena pausa para examinar a consciência sobre:</p>
               <div>
                 <p className="font-semibold text-ancient-gold">1. Deveres para com Deus</p>
@@ -400,7 +408,7 @@ export default function DailyPrayersContent() {
               </div>
             </PrayerBlock>
 
-            <PrayerBlock title="Confissão e súplicas de perdão" textClassName={textClassName} latin={la.confession}>
+            <PrayerBlock key="night-confession" prayerId="night-confession" title="Confissão e súplicas de perdão" textClassName={textClassName} latin={la.confession}>
               <p><span className="font-semibold text-ancient-gold">Confissão.</span> Eu, pecador, me confesso a Deus todo-poderoso, à Bem-aventurada sempre Virgem Maria, ao bem-aventurado São Miguel Arcanjo, ao bem-aventurado São João Batista, aos santos Apóstolos Pedro e Paulo e a todos os Santos, que pequei muitas vezes, por pensamentos, palavras e obras, por minha culpa, minha culpa, minha tão grande culpa. Portanto, rogo à Bem-aventurada sempre Virgem Maria, ao bem-aventurado São Miguel Arcanjo, ao bem-aventurado São João Batista, aos santos Apóstolos Pedro e Paulo e a todos os Santos que roguem a Deus Nosso Senhor por mim.</p>
               <p>O Deus onipotente se compadeça de nós e, perdoados os nossos pecados, nos conduza à vida eterna.</p>
               <Response kind="R.">Amém.</Response>
@@ -413,7 +421,11 @@ export default function DailyPrayersContent() {
               <p>Glória ao Padre, e ao Filho, e ao Espírito Santo. Assim como era no princípio, agora e sempre, e por todos os séculos dos séculos. Amém.</p>
             </PrayerBlock>
 
-            <PrayerBlock title="Cântico — Nunc dimittis" textClassName={textClassName} latin={la.canticle}>
+            <PrayerBlock key="night-communion" prayerId="night-communion" title="Comunhão Espiritual" textClassName={textClassName} latin={la.spiritualCommunion} note="Em silêncio. Texto português fornecido; tradução latina editorial.">
+              <p>Creio, meu Jesus, que estais presente no Santíssimo Sacramento do Altar. Amo-Vos sobre todas as coisas e minha alma suspira por Vós. Mas como agora não posso receber-Vos sacramentalmente, vinde espiritualmente ao meu coração. E como se Vos tivesse recebido, uno-me inteiramente a Vós; não consintais, Senhor, que de Vós jamais me separe. Ó Jesus, Sumo Bem, tocai-me o coração e inflamai-me no Vosso divino amor, e que nele permaneça abrasado para sempre. Amém.</p>
+            </PrayerBlock>
+
+            <PrayerBlock key="night-canticle" prayerId="night-canticle" title="Cântico — Nunc dimittis" textClassName={textClassName} latin={la.canticle}>
               <p className="font-semibold text-ancient-gold">Antífona</p>
               <p>Salvai-nos.</p>
               <p>Agora, Senhor, despedi em paz o vosso Servo, segundo a vossa palavra.</p>
@@ -425,13 +437,13 @@ export default function DailyPrayersContent() {
               <p>Salvai-nos, Senhor, enquanto estamos acordados, e guardai-nos durante o sono, a fim de que vigiemos com o Cristo e descansemos em paz.</p>
             </PrayerBlock>
 
-            <PrayerBlock title="Hino" textClassName={textClassName} latin={la.nightHymn}>
+            <PrayerBlock key="night-hymn" prayerId="night-hymn" title="Hino" textClassName={textClassName} latin={la.nightHymn}>
               <p>Antes que a luz desapareça, nós Vos suplicamos, Criador de todas as coisas, que sejais, por vossa clemência, nosso protetor e nosso guarda.</p>
               <p>Longe de nós os sonhos e os fantasmas da noite! Reprimi o nosso inimigo, a fim de que nada manche os nossos corpos.</p>
               <p>Concedei-nos esta graça, ó Pai misericordioso, e Vós, ó Filho Unigênito, que reinais com o Espírito Consolador, por todos os séculos. Amém.</p>
             </PrayerBlock>
 
-            <PrayerBlock title="Capítulo e responsório" textClassName={textClassName} latin={la.nightChapter}>
+            <PrayerBlock key="night-chapter" prayerId="night-chapter" title="Capítulo e responsório" textClassName={textClassName} latin={la.nightChapter}>
               <p>Vós, Senhor, estais conosco, e foi invocado o vosso santo Nome em nosso favor; não nos abandoneis, ó Senhor, nosso Deus.</p>
               <Response kind="R.">Demos graças a Deus.</Response>
               <Response kind="V.">Guardai-nos, Senhor, como à pupila dos olhos.</Response>
@@ -454,7 +466,7 @@ export default function DailyPrayersContent() {
               <Response kind="R.">Amém.</Response>
             </PrayerBlock>
 
-            <PrayerBlock title={paschalTime ? "Regina Caeli" : "Salve Rainha"} textClassName={textClassName} latin={paschalTime ? la.regina : la.salve} note={paschalTime ? "Durante o Tempo Pascal, o Regina Caeli substitui a Salve Rainha." : undefined}>
+            <PrayerBlock key={paschalTime ? "night-antiphon-regina" : "night-antiphon-ordinary"} prayerId={paschalTime ? "night-antiphon-regina" : "night-antiphon-ordinary"} title={paschalTime ? "Regina Caeli" : "Salve Rainha"} textClassName={textClassName} latin={paschalTime ? la.regina : la.salve} note={paschalTime ? "Durante o Tempo Pascal, o Regina Caeli substitui a Salve Rainha." : undefined}>
               {paschalTime ? (
                 <ReginaCaeliText />
               ) : (
@@ -467,11 +479,47 @@ export default function DailyPrayersContent() {
                 </>
               )}
             </PrayerBlock>
+
+            <PrayerBlock key="night-guardian-angel" prayerId="night-guardian-angel" title="Santo Anjo — Angele Dei" textClassName={textClassName} latin={la.guardianAngel}>
+              <p>Santo Anjo do Senhor, meu zeloso guardador, se a ti me confiou a piedade divina, sempre me rege, guarda, governa e ilumina. Amém.</p>
+            </PrayerBlock>
+
+            <PrayerBlock key="night-libera-me" prayerId="night-libera-me" title="Libera me, Domine" textClassName={textClassName} latin={la.liberaMe} note="Responsório tradicional do Ofício dos Defuntos, aqui acrescentado como devoção privada.">
+              <Response kind="R.">Livrai-me, Senhor, da morte eterna, naquele dia tremendo, quando os céus e a terra forem abalados, quando vierdes julgar o mundo pelo fogo.</Response>
+              <Response>Estou trêmulo e cheio de temor, quando vier o juízo e a ira que se aproxima.</Response>
+              <Response kind="R.">Quando os céus e a terra forem abalados.</Response>
+              <Response>Aquele dia, dia de ira, de calamidade e de miséria, dia grande e muito amargo.</Response>
+              <Response kind="R.">Quando vierdes julgar o mundo pelo fogo.</Response>
+              <Response>Dai-lhes, Senhor, o repouso eterno, e brilhe para eles a luz perpétua.</Response>
+              <Response kind="R.">Livrai-me, Senhor, da morte eterna, naquele dia tremendo, quando os céus e a terra forem abalados, quando vierdes julgar o mundo pelo fogo.</Response>
+            </PrayerBlock>
+
+            <PrayerBlock key="night-marian-protection" prayerId="night-marian-protection" title="Súplica pela graça de uma boa morte" textClassName={textClassName} latin={la.marianProtection} note="Oração devocional fornecida pelo usuário, com revisão gramatical e tradução latina editorial.">
+              <p>Maria, minha Mãe Santíssima, pela graça que recebestes de Deus para serdes a Mãe do Filho de Deus, peço-Vos que me preserveis de todo mal e me alcanceis a graça de jamais morrer em pecado mortal. Rogai por mim, Mãe de misericórdia e esperança, para que, arrependido de meus pecados, eu possa receber os sacramentos antes de minha morte e entregar minha alma em paz nas mãos de Deus.</p>
+              <p className="font-semibold text-ancient-gold">Ave, Maria.</p>
+              <p>Ave, Maria, cheia de graça, o Senhor é convosco; bendita sois vós entre as mulheres, e bendito é o fruto de vosso ventre, Jesus. Santa Maria, Mãe de Deus, rogai por nós, pecadores, agora e na hora de nossa morte. Amém.</p>
+            </PrayerBlock>
+
+            <PrayerBlock key="night-marian-purity" prayerId="night-marian-purity" title="Súplica à Imaculada Conceição" textClassName={textClassName} latin={la.marianPurity} note="Oração devocional fornecida pelo usuário, com tradução latina editorial.">
+              <p>Pela vossa pura e imaculada Conceição, Santíssima Maria, purificai o meu corpo, santificai a minha alma, iluminai a minha mente e fortificai a minha vontade.</p>
+              <p className="font-semibold text-ancient-gold">Ave, Maria.</p>
+              <p>Ave, Maria, cheia de graça, o Senhor é convosco; bendita sois vós entre as mulheres, e bendito é o fruto de vosso ventre, Jesus. Santa Maria, Mãe de Deus, rogai por nós, pecadores, agora e na hora de nossa morte. Amém.</p>
+            </PrayerBlock>
+
+            <PrayerBlock key="night-marian-consecration" prayerId="night-marian-consecration" title="Consagração a Nossa Senhora — O Domina mea" textClassName={textClassName} latin={la.marianConsecration}>
+              <p>Ó minha Senhora, ó minha Mãe, eu me ofereço todo a Vós e, em prova da minha devoção para convosco, Vos consagro neste dia os meus olhos, os meus ouvidos, a minha boca, o meu coração e todo o meu ser. E porque assim sou vosso, ó boa Mãe, guardai-me e defendei-me como coisa e propriedade vossa. Amém.</p>
+              <p className="font-semibold text-ancient-gold">Ave, Maria.</p>
+              <p>Ave, Maria, cheia de graça, o Senhor é convosco; bendita sois vós entre as mulheres, e bendito é o fruto de vosso ventre, Jesus. Santa Maria, Mãe de Deus, rogai por nós, pecadores, agora e na hora de nossa morte. Amém.</p>
+            </PrayerBlock>
+
+            <PrayerBlock key="night-sign" prayerId="night-sign" title="Sinal da Cruz" textClassName={textClassName} latin={la.closingSign}>
+              <p>Em nome do Padre, e do Filho, e do Espírito Santo. Amém.</p>
+            </PrayerBlock>
           </>
         )}
 
         <footer className="text-center pt-5 pb-3 border-t border-ancient-gold/20 text-xs text-parchment/50 font-inter">
-          Missal Quotidiano — Dom Beda Keckeisen, O.S.B. · Transcrição fornecida pelo usuário, com correções tipográficas de OCR.<br />Latim: textos tradicionais cotejados com o <a className="underline" href="https://github.com/DivinumOfficium/divinum-officium" target="_blank" rel="noreferrer">Divinum Officium</a>. Adaptação devocional, não o Ofício completo.
+          Missal Quotidiano — Dom Beda Keckeisen, O.S.B. · Transcrição fornecida pelo usuário, com correções tipográficas de OCR.<br />Latim: textos tradicionais cotejados com o <a className="underline" href="https://github.com/DivinumOfficium/divinum-officium" target="_blank" rel="noreferrer">Divinum Officium</a>. Adaptação devocional, não o Ofício completo. As traduções latinas editoriais são identificadas nas respectivas orações.
         </footer>
       </div>
     </main>
