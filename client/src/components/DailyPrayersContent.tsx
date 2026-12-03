@@ -466,20 +466,6 @@ export default function DailyPrayersContent() {
               <Response kind="R.">Amém.</Response>
             </PrayerBlock>
 
-            <PrayerBlock key={paschalTime ? "night-antiphon-regina" : "night-antiphon-ordinary"} prayerId={paschalTime ? "night-antiphon-regina" : "night-antiphon-ordinary"} title={paschalTime ? "Regina Caeli" : "Salve Rainha"} textClassName={textClassName} latin={paschalTime ? la.regina : la.salve} note={paschalTime ? "Durante o Tempo Pascal, o Regina Caeli substitui a Salve Rainha." : undefined}>
-              {paschalTime ? (
-                <ReginaCaeliText />
-              ) : (
-                <>
-                  <p>Salve, Rainha, Mãe de misericórdia, vida, doçura e esperança nossa, salve! A vós bradamos, os degredados filhos de Eva; a vós suspiramos, gemendo e chorando neste vale de lágrimas. Eia, pois, advogada nossa, esses vossos olhos misericordiosos a nós volvei; e depois deste desterro mostrai-nos Jesus, bendito fruto de vosso ventre, ó clemente, ó piedosa, ó doce Virgem Maria.</p>
-                  <Response kind="V.">Rogai por nós, Santa Mãe de Deus.</Response>
-                  <Response kind="R.">Para que sejamos dignos das promessas de Cristo.</Response>
-                  <p><span className="font-semibold text-ancient-gold">Oração.</span> Infundi, Senhor, em nossas almas a vossa graça, para que nós, que conhecemos pela anunciação do Anjo a Encarnação de Jesus Cristo, vosso Filho, cheguemos por sua Paixão e Cruz à glória da Ressurreição. Pelo mesmo Jesus Cristo, Senhor nosso.</p>
-                  <Response kind="R.">Amém.</Response>
-                </>
-              )}
-            </PrayerBlock>
-
             <PrayerBlock key="night-guardian-angel" prayerId="night-guardian-angel" title="Santo Anjo — Angele Dei" textClassName={textClassName} latin={la.guardianAngel}>
               <p>Santo Anjo do Senhor, meu zeloso guardador, se a ti me confiou a piedade divina, sempre me rege, guarda, governa e ilumina. Amém.</p>
             </PrayerBlock>
