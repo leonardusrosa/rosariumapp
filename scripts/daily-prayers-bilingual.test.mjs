@@ -6,11 +6,11 @@ import { dailyPrayerLatin, shortLessonsLatin } from '../client/src/lib/dailyPray
 const component = readFileSync(new URL('../client/src/components/DailyPrayersContent.tsx', import.meta.url), 'utf8');
 
 test('traditional Latin prayer blocks are present and all UI references resolve', () => {
-  assert.equal(Object.keys(dailyPrayerLatin).length, 21);
+  assert.equal(Object.keys(dailyPrayerLatin).length, 22);
   for (const [, key] of component.matchAll(/\bla\.(\w+)/g)) {
     assert.ok(dailyPrayerLatin[key]?.trim(), key);
   }
-  assert.equal((component.match(/latin=\{/g) || []).length, 18);
+  assert.equal((component.match(/latin=\{/g) || []).length, 19);
 });
 
 test('seasonal lessons cover all existing prayer variants', () => {
@@ -43,7 +43,7 @@ test('mobile language choice and automatic/manual season remain available', () =
 });
 
 test('night prayers have the requested order and exactly one Ave Maria per Marian block', () => {
-  const ids = ['night-confession', 'night-communion', 'night-canticle', 'night-chapter', 'night-guardian-angel', 'night-libera-me', 'night-marian-protection', 'night-marian-purity', 'night-marian-consecration', 'night-sign'];
+  const ids = ['night-confession', 'night-communion', 'night-invocation', 'night-canticle', 'night-chapter', 'night-guardian-angel', 'night-libera-me', 'night-marian-protection', 'night-marian-purity', 'night-marian-consecration', 'night-sign'];
   let previous = -1;
   for (const id of ids) {
     const next = component.indexOf(id, previous + 1);
@@ -64,4 +64,26 @@ test('Marian antiphon is absent at night while morning Angelus and Regina Caeli 
   assert.doesNotMatch(component, /night-antiphon|la\.salve|title=\{paschalTime \? "Regina Caeli" : "Salve Rainha"\}/);
   assert.match(component, /title=\{paschalTime \? "Regina Caeli" : "Angelus"\}/);
   assert.match(component, /latin=\{paschalTime \? la\.regina : la\.angelus\}/);
+});
+
+test('spiritual communion follows Indulgentiam and precedes Converte nos', () => {
+  const confession = component.indexOf('prayerId="night-confession"');
+  const communion = component.indexOf('prayerId="night-communion"');
+  const invocation = component.indexOf('prayerId="night-invocation"');
+  assert.ok(confession < component.indexOf('Indulgência, absolvição', confession));
+  assert.ok(component.indexOf('Indulgência, absolvição', confession) < communion);
+  assert.ok(communion < invocation);
+  assert.ok(invocation < component.indexOf('Convertei-nos, ó Deus', invocation));
+  assert.match(dailyPrayerLatin.confession, /Indulgéntiam[^]*R\. Amen\.$/);
+  assert.doesNotMatch(dailyPrayerLatin.confession, /Convérte nos/);
+  assert.match(dailyPrayerLatin.nightInvocation, /^V\. Convérte nos/);
+});
+
+test('Libera me omits only the final full refrain in both languages', () => {
+  const start = component.indexOf('prayerId="night-libera-me"');
+  const block = component.slice(start, component.indexOf('</PrayerBlock>', start));
+  assert.equal((block.match(/Livrai-me, Senhor, da morte eterna/g) || []).length, 1);
+  assert.equal((dailyPrayerLatin.liberaMe.match(/Líbera me, Dómine, de morte ætérna/g) || []).length, 1);
+  assert.match(block, /Dai-lhes, Senhor, o repouso eterno, e brilhe para eles a luz perpétua\.<\/Response>\s*$/);
+  assert.match(dailyPrayerLatin.liberaMe, /et lux perpétua lúceat eis\.$/);
 });
