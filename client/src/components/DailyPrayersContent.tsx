@@ -483,7 +483,7 @@ export default function DailyPrayersContent() {
             </PrayerBlock>
 
             <PrayerBlock key="night-marian-protection" prayerId="night-marian-protection" title="Súplica pela graça de uma boa morte" textClassName={textClassName} latin={la.marianProtection} note="Oração devocional fornecida pelo usuário, com revisão gramatical e tradução latina editorial.">
-              <p>Maria, minha Mãe Santíssima, pela graça que recebestes de Deus para serdes a Mãe do Filho de Deus, peço-Vos que me preserveis de todo mal e me alcanceis a graça de jamais morrer em pecado mortal. Rogai por mim, Mãe de misericórdia e esperança, para que, arrependido de meus pecados, eu possa receber os sacramentos antes de minha morte e entregar minha alma em paz nas mãos de Deus.</p>
+              <p>Maria, minha Mãe Santíssima, pela graça que recebestes de Deus para serdes a Mãe do Filho de Deus, peço-Vos que me preserveis de todo mal e me alcanceis a graça de jamais morrer em pecado mortal. Rogai por mim, Mãe de misericórdia e esperança, para que, arrependido de meus pecados, eu possa receber os sacramentos antes de minha morte e entregar minha alma em paz nas mãos de Deus. Virgem Puríssima, refúgio dos pecadores, socorrei-me na última hora e conduzi-me à vida eterna.</p>
               <p className="font-semibold text-ancient-gold">Ave, Maria.</p>
               <p>Ave, Maria, cheia de graça, o Senhor é convosco; bendita sois vós entre as mulheres, e bendito é o fruto de vosso ventre, Jesus. Santa Maria, Mãe de Deus, rogai por nós, pecadores, agora e na hora de nossa morte. Amém.</p>
             </PrayerBlock>

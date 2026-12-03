@@ -87,3 +87,10 @@ test('Libera me omits only the final full refrain in both languages', () => {
   assert.match(block, /Dai-lhes, Senhor, o repouso eterno, e brilhe para eles a luz perpétua\.<\/Response>\s*$/);
   assert.match(dailyPrayerLatin.liberaMe, /et lux perpétua lúceat eis\.$/);
 });
+
+test('petition for a good death concludes with the invocation to the Most Pure Virgin before Ave Maria', () => {
+  const start = component.indexOf('prayerId="night-marian-protection"');
+  const block = component.slice(start, component.indexOf('</PrayerBlock>', start));
+  assert.match(block, /Virgem Puríssima, refúgio dos pecadores, socorrei-me na última hora e conduzi-me à vida eterna\.<\/p>[^]*Ave, Maria, cheia de graça/);
+  assert.match(dailyPrayerLatin.marianProtection, /Virgo puríssima, refúgium peccatórum, succúrre mihi in última hora et perduc me ad vitam ætérnam\.\n\nAve María/);
+});
