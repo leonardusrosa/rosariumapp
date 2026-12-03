@@ -6,11 +6,11 @@ import { dailyPrayerLatin, shortLessonsLatin } from '../client/src/lib/dailyPray
 const component = readFileSync(new URL('../client/src/components/DailyPrayersContent.tsx', import.meta.url), 'utf8');
 
 test('traditional Latin prayer blocks are present and all UI references resolve', () => {
-  assert.equal(Object.keys(dailyPrayerLatin).length, 14);
+  assert.equal(Object.keys(dailyPrayerLatin).length, 21);
   for (const [, key] of component.matchAll(/\bla\.(\w+)/g)) {
     assert.ok(dailyPrayerLatin[key]?.trim(), key);
   }
-  assert.equal((component.match(/latin=\{/g) || []).length, 12);
+  assert.equal((component.match(/latin=\{/g) || []).length, 19);
 });
 
 test('seasonal lessons cover all existing prayer variants', () => {
@@ -40,4 +40,22 @@ test('mobile language choice and automatic/manual season remain available', () =
   assert.ok(component.includes('aria-pressed={language === "portuguese"}'));
   assert.match(component, /useState<SeasonSelection>\("auto"\)/);
   assert.match(component, /seasonSelection === "auto" \? automaticSeason : seasonSelection/);
+});
+
+test('night prayers have the requested order and exactly one Ave Maria per Marian block', () => {
+  const ids = ['night-confession', 'night-communion', 'night-canticle', 'night-antiphon', 'night-guardian-angel', 'night-libera-me', 'night-marian-protection', 'night-marian-purity', 'night-marian-consecration', 'night-sign'];
+  let previous = -1;
+  for (const id of ids) {
+    const next = component.indexOf(id, previous + 1);
+    assert.ok(next > previous, id);
+    previous = next;
+  }
+  for (const [id, key] of [['night-marian-protection', 'marianProtection'], ['night-marian-purity', 'marianPurity'], ['night-marian-consecration', 'marianConsecration']]) {
+    const start = component.indexOf('prayerId="' + id + '"');
+    const block = component.slice(start, component.indexOf('</PrayerBlock>', start));
+    assert.equal((block.match(/Ave, Maria, cheia de graça/g) || []).length, 1);
+    assert.equal((dailyPrayerLatin[key].match(/Ave María, grátia plena/g) || []).length, 1);
+  }
+  assert.match(dailyPrayerLatin.liberaMe, /Líbera me, Dómine, de morte ætérna/);
+  assert.match(dailyPrayerLatin.closingSign, /^In nómine Patris/);
 });
