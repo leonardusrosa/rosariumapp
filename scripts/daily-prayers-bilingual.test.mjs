@@ -10,7 +10,7 @@ test('traditional Latin prayer blocks are present and all UI references resolve'
   for (const [, key] of component.matchAll(/\bla\.(\w+)/g)) {
     assert.ok(dailyPrayerLatin[key]?.trim(), key);
   }
-  assert.equal((component.match(/latin=\{/g) || []).length, 19);
+  assert.equal((component.match(/latin=\{/g) || []).length, 18);
 });
 
 test('seasonal lessons cover all existing prayer variants', () => {
@@ -43,7 +43,7 @@ test('mobile language choice and automatic/manual season remain available', () =
 });
 
 test('night prayers have the requested order and exactly one Ave Maria per Marian block', () => {
-  const ids = ['night-confession', 'night-communion', 'night-canticle', 'night-antiphon', 'night-guardian-angel', 'night-libera-me', 'night-marian-protection', 'night-marian-purity', 'night-marian-consecration', 'night-sign'];
+  const ids = ['night-confession', 'night-communion', 'night-canticle', 'night-chapter', 'night-guardian-angel', 'night-libera-me', 'night-marian-protection', 'night-marian-purity', 'night-marian-consecration', 'night-sign'];
   let previous = -1;
   for (const id of ids) {
     const next = component.indexOf(id, previous + 1);
@@ -58,4 +58,10 @@ test('night prayers have the requested order and exactly one Ave Maria per Maria
   }
   assert.match(dailyPrayerLatin.liberaMe, /Líbera me, Dómine, de morte ætérna/);
   assert.match(dailyPrayerLatin.closingSign, /^In nómine Patris/);
+});
+
+test('Marian antiphon is absent at night while morning Angelus and Regina Caeli remain', () => {
+  assert.doesNotMatch(component, /night-antiphon|la\.salve|title=\{paschalTime \? "Regina Caeli" : "Salve Rainha"\}/);
+  assert.match(component, /title=\{paschalTime \? "Regina Caeli" : "Angelus"\}/);
+  assert.match(component, /latin=\{paschalTime \? la\.regina : la\.angelus\}/);
 });

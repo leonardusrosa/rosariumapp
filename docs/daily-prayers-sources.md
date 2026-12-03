@@ -30,3 +30,5 @@ Editorial decisions:
 - The existing custom Novena à Imaculada Conceição (database record 24) was separately corrected in place: the concluding Tota Pulchra versicle, response and collect from the supplied image were added to all nine days in both languages. A checksum-guarded update returned nine Latin and nine Portuguese matches; no other custom prayer rows were updated.
 
 Regression tests: `npx tsx --test scripts/daily-prayers-bilingual.test.mjs scripts/daily-prayers-visual-parity.test.mjs scripts/prayer-language.test.mjs`.
+
+- Follow-up (2026-12-03): removed the Salve Regina / Regina Caeli block from the evening devotional sequence at the user's request. The morning Angelus / Regina Caeli and Rosary remain unchanged; the historical Latin source text is retained.
