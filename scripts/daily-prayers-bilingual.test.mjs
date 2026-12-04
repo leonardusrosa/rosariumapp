@@ -6,12 +6,12 @@ import { dailyPrayerLatin, shortLessonsLatin } from '../client/src/lib/dailyPray
 const component = readFileSync(new URL('../client/src/components/DailyPrayersContent.tsx', import.meta.url), 'utf8');
 
 test('traditional Latin prayer blocks are present and all UI references resolve', () => {
-  assert.equal(Object.keys(dailyPrayerLatin).length, 22);
+  assert.equal(Object.keys(dailyPrayerLatin).length, 25);
   for (const [, key] of component.matchAll(/\bla\.(\w+)/g)) {
     assert.ok(dailyPrayerLatin[key]?.trim(), key);
   }
-  assert.equal((component.match(/latin=\{/g) || []).length, 16);
-  assert.equal((component.match(/latin: la\.marian\w+/g) || []).length, 3);
+  assert.equal((component.match(/latin=\{/g) || []).length, 17);
+  assert.equal((component.match(/latin: la\.marian\w+/g) || []).length, 4);
 });
 
 test('seasonal lessons cover all existing prayer variants', () => {
@@ -109,4 +109,27 @@ test('petition for a good death concludes with the invocation to the Most Pure V
   const block = component.slice(start, component.indexOf('latin: la.marianPurity', start));
   assert.match(block, /Virgem Puríssima, refúgio dos pecadores, socorrei-me na última hora e conduzi-me à vida eterna\.<\/p>[^]*Ave, Maria\.<\/p>/);
   assert.match(dailyPrayerLatin.marianProtection, /Virgo puríssima, refúgium peccatórum, succúrre mihi in última hora et perduc me ad vitam ætérnam\.\n\nAve María/);
+});
+
+test('morning devotions follow either seasonal antiphon and contain exactly four abbreviated Ave Marias', () => {
+  const antiphon = component.indexOf('title={paschalTime ? "Regina Caeli" : "Angelus"}');
+  const morning = component.indexOf('prayerId="morning-marian"');
+  const guardian = component.indexOf('prayerId="morning-guardian-angel"');
+  const night = component.indexOf('prayerId="night-preparation"');
+  assert.ok(antiphon >= 0 && antiphon < morning && morning < guardian && guardian < night);
+  const block = component.slice(morning, guardian);
+  assert.match(block, /sections=\{\[/);
+  assert.equal((block.match(/Ave, Maria\.<\/p>/g) || []).length, 4);
+  assert.doesNotMatch(block, /Ave, Maria, cheia de graça/);
+  let last = -1;
+  for (const key of ['morningResolutionThoughts', 'morningResolutionWords', 'morningResolutionActions', 'marianConsecration']) {
+    const next = block.indexOf('latin: la.' + key);
+    assert.ok(next > last, key);
+    last = next;
+    assert.match(dailyPrayerLatin[key], /\n\nAve María\.$/);
+    assert.doesNotMatch(dailyPrayerLatin[key], /Ave María, grátia plena/);
+  }
+  assert.match(block, /repelir de mim neste dia todos os maus pensamentos/);
+  assert.match(component.slice(guardian, night), /latin=\{la\.guardianAngel\}/);
+  assert.match(dailyPrayerLatin.guardianAngel, /^Ángele Dei, qui custos es mei/);
 });

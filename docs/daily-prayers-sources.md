@@ -34,3 +34,8 @@ Regression tests: `npx tsx --test scripts/daily-prayers-bilingual.test.mjs scrip
 - Follow-up (2026-12-03): removed the Salve Regina / Regina Caeli block from the evening devotional sequence at the user's request. The morning Angelus / Regina Caeli and Rosary remain unchanged; the historical Latin source text is retained.
 
 - Follow-up: placed spiritual communion after Indulgentiam and before Converte nos, retaining the complete penitential sequence. The final full Libera me refrain was omitted in both languages at the user's request, as an abbreviated private devotion rather than the complete liturgical responsory.
+
+## Morning devotional additions (2026-12-04)
+
+- The three resolutions to the Most Pure Heart of Mary are transcribed with modern Portuguese spelling from Fr. Adolpho de Doss, S.J., *A Pérola das Virtudes*, section “Orações ao Coração puríssimo de Maria” (https://pt.scribd.com/document/499788985/A-Perola-Das-Virtudes-Pe-Adolpho-de-Doss). The historical text contains the requested “repelir de mim neste dia todos os maus pensamentos” wording. The Latin resolutions are editorial translations, not verified historical Latin.
+- After either Angelus or Regina Caeli, one grouped Marian card contains the three resolutions and the existing O Domina mea, each followed by one abbreviated Ave Maria in both languages. The existing Angele Dei is then shown in a separate card. The night sequence is unchanged. These are private devotions; the source's additional maternal blessing and invocations were not included, following the requested sequence.

@@ -22,6 +22,9 @@ export const dailyPrayerLatin = {
   "marianProtection": "María, Mater mea sanctíssima, per grátiam quam a Deo accepísti ut Mater Fílii Dei esses, rogo te ut me ab omni malo præsérves et mihi grátiam ímpetres ne umquam in peccáto mortáli móriar. Ora pro me, Mater misericórdiæ et spei, ut, peccatórum meórum pœnitens, sacraménta ante mortem meam suscípere possim et ánimam meam in pace in manus Dei tradam. Virgo puríssima, refúgium peccatórum, succúrre mihi in última hora et perduc me ad vitam ætérnam.\n\nAve María.",
   "marianPurity": "Per puram et immaculátam Conceptiónem tuam, sanctíssima María, purífica corpus meum, sanctífica ánimam meam, illúmina mentem meam et confírma voluntátem meam.\n\nAve María.",
   "marianConsecration": "O Dómina mea, o Mater mea, tibi me totum óffero, atque, ut me tibi probem devótum, cónsecro tibi hódie óculos meos, aures meas, os meum, cor meum, plane me totum. Quóniam ítaque tuus sum, o bona Mater, serva me, defénde me, ut rem ac possessiónem tuam. Amen.\n\nAve María.",
+  "morningResolutionThoughts": "Cor puríssimum Maríæ, propter amórem tui statui omnes malas cogitatiónes hódie a me repéllere. Ádjuva me, o bona Mater, ut omnes tentatiónes vincam.\n\nAve María.",
+  "morningResolutionWords": "Cor puríssimum Maríæ, propter amórem tui statui nullum verbum obsœnum hódie proférre. O bona Mater, purífica linguam meam.\n\nAve María.",
+  "morningResolutionActions": "Cor puríssimum Maríæ, propter amórem tui statui speciálem modéstiam hódie in actiónibus meis serváre. Ora pro me, mea bona Mater, ut in ómnibus actiónibus meis puríssimo Cordi tuo placére possim.\n\nAve María.",
   "closingSign": "In nómine Patris, et Fílii, et Spíritus Sancti. Amen."
 } as const;
 
