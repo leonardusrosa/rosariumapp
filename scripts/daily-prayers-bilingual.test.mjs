@@ -10,7 +10,8 @@ test('traditional Latin prayer blocks are present and all UI references resolve'
   for (const [, key] of component.matchAll(/\bla\.(\w+)/g)) {
     assert.ok(dailyPrayerLatin[key]?.trim(), key);
   }
-  assert.equal((component.match(/latin=\{/g) || []).length, 19);
+  assert.equal((component.match(/latin=\{/g) || []).length, 16);
+  assert.equal((component.match(/latin: la\.marian\w+/g) || []).length, 3);
 });
 
 test('seasonal lessons cover all existing prayer variants', () => {
@@ -42,22 +43,37 @@ test('mobile language choice and automatic/manual season remain available', () =
   assert.match(component, /seasonSelection === "auto" \? automaticSeason : seasonSelection/);
 });
 
-test('night prayers have the requested order and exactly one Ave Maria per Marian block', () => {
-  const ids = ['night-confession', 'night-communion', 'night-invocation', 'night-canticle', 'night-chapter', 'night-guardian-angel', 'night-libera-me', 'night-marian-protection', 'night-marian-purity', 'night-marian-consecration', 'night-sign'];
+test('night prayers retain their order and group three Marian prayers with abbreviated Ave Maria', () => {
+  const ids = ['night-confession', 'night-communion', 'night-invocation', 'night-canticle', 'night-chapter', 'night-guardian-angel', 'night-libera-me', 'night-marian', 'night-sign'];
   let previous = -1;
   for (const id of ids) {
-    const next = component.indexOf(id, previous + 1);
+    const next = component.indexOf('prayerId="' + id + '"', previous + 1);
     assert.ok(next > previous, id);
     previous = next;
   }
-  for (const [id, key] of [['night-marian-protection', 'marianProtection'], ['night-marian-purity', 'marianPurity'], ['night-marian-consecration', 'marianConsecration']]) {
-    const start = component.indexOf('prayerId="' + id + '"');
-    const block = component.slice(start, component.indexOf('</PrayerBlock>', start));
-    assert.equal((block.match(/Ave, Maria, cheia de graça/g) || []).length, 1);
-    assert.equal((dailyPrayerLatin[key].match(/Ave María, grátia plena/g) || []).length, 1);
+  const start = component.indexOf('prayerId="night-marian"');
+  const block = component.slice(start, component.indexOf('prayerId="night-sign"', start));
+  assert.match(block, /sections=\{\[/);
+  assert.equal((block.match(/<PrayerBlock/g) || []).length, 1); // opening of the following sign block
+  assert.equal((block.match(/Ave, Maria\.<\/p>/g) || []).length, 3);
+  assert.doesNotMatch(block, /Ave, Maria, cheia de graça/);
+  let last = -1;
+  for (const key of ['marianProtection', 'marianPurity', 'marianConsecration']) {
+    const next = block.indexOf('latin: la.' + key);
+    assert.ok(next > last, key);
+    last = next;
+    assert.match(dailyPrayerLatin[key], /\n\nAve María\.$/);
+    assert.doesNotMatch(dailyPrayerLatin[key], /Ave María, grátia plena/);
   }
   assert.match(dailyPrayerLatin.liberaMe, /Líbera me, Dómine, de morte ætérna/);
   assert.match(dailyPrayerLatin.closingSign, /^In nómine Patris/);
+});
+
+test('night blessing includes the prayers for the faithful departed in both languages', () => {
+  const start = component.indexOf('prayerId="night-chapter"');
+  const block = component.slice(start, component.indexOf('</PrayerBlock>', start));
+  assert.match(block, /nos abençoe e nos guarde\.[^]*E as almas dos fiéis defuntos, pela misericórdia de Deus, descansem em paz\.[^]*Descanso eterno, dai-lhes, Senhor\.[^]*E a luz perpétua os ilumine\.[^]*Descansem em paz\.[^]*Amém\./);
+  assert.match(dailyPrayerLatin.nightChapter, /Benedictio\.[^]*Et fidélium ánimæ per misericórdiam Dei requiéscant in pace\.[^]*Réquiem ætérnam dona eis, Dómine\.[^]*Et lux perpétua lúceat eis\.[^]*Requiéscant in pace\.[^]*R\. Amen\.$/);
 });
 
 test('Marian antiphon is absent at night while morning Angelus and Regina Caeli remain', () => {
@@ -89,8 +105,8 @@ test('Libera me omits only the final full refrain in both languages', () => {
 });
 
 test('petition for a good death concludes with the invocation to the Most Pure Virgin before Ave Maria', () => {
-  const start = component.indexOf('prayerId="night-marian-protection"');
-  const block = component.slice(start, component.indexOf('</PrayerBlock>', start));
-  assert.match(block, /Virgem Puríssima, refúgio dos pecadores, socorrei-me na última hora e conduzi-me à vida eterna\.<\/p>[^]*Ave, Maria, cheia de graça/);
+  const start = component.indexOf('latin: la.marianProtection');
+  const block = component.slice(start, component.indexOf('latin: la.marianPurity', start));
+  assert.match(block, /Virgem Puríssima, refúgio dos pecadores, socorrei-me na última hora e conduzi-me à vida eterna\.<\/p>[^]*Ave, Maria\.<\/p>/);
   assert.match(dailyPrayerLatin.marianProtection, /Virgo puríssima, refúgium peccatórum, succúrre mihi in última hora et perduc me ad vitam ætérnam\.\n\nAve María/);
 });

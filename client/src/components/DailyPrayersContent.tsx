@@ -37,6 +37,8 @@ const shortLessons: Record<LiturgicalSeason, string> = {
   easter: "Se ressuscitastes com o Cristo, procurai as coisas do alto, onde o Cristo está assentado à direita de Deus. Desejai as coisas do céu e não as que estão sobre a terra.",
 };
 
+type PrayerSection = { title: string; latin: string; content: ReactNode };
+
 function PrayerBlock({
   title,
   prayerId,
@@ -44,13 +46,15 @@ function PrayerBlock({
   textClassName,
   note,
   latin,
+  sections,
 }: {
   title: string;
   prayerId: string;
-  children: ReactNode;
+  children?: ReactNode;
   textClassName: string;
   note?: string;
   latin?: string;
+  sections?: PrayerSection[];
 }) {
   const isMobile = useIsMobile();
   const storageId = `daily:${prayerId}`;
@@ -59,8 +63,10 @@ function PrayerBlock({
     writePrayerLanguage(storageId, value);
     setLanguage(value);
   };
-  const showLatin = !!latin && (!isMobile || language === "latin");
-  const showPortuguese = !latin || !isMobile || language === "portuguese";
+  const hasLatin = !!latin || !!sections?.length;
+  const showLatin = hasLatin && (!isMobile || language === "latin");
+  const showPortuguese = !hasLatin || !isMobile || language === "portuguese";
+  const prayerSections = sections ?? [{ title: "", latin, content: children }];
 
   return (
     <Collapsible defaultOpen={true}>
@@ -77,7 +83,7 @@ function PrayerBlock({
           </CollapsibleTrigger>
 
           <CollapsibleContent>
-            {latin && isMobile && (
+            {hasLatin && isMobile && (
               <div className="flex justify-center mb-4">
                 <div className="flex bg-cathedral-dark/30 rounded-lg p-1 border border-ancient-gold/20" role="group" aria-label="Idioma da oração">
                   <button
@@ -108,33 +114,38 @@ function PrayerBlock({
               </div>
             )}
 
-            <div className="prayer-grid">
-              {showLatin && (
-                <div className="prayer-column">
-                  <div className="prayer-content">
-                    <div
-                      lang="la"
-                      className={`prayer-latin ${textClassName}`}
-                      style={{ whiteSpace: "pre-wrap" }}
-                    >
-                      {latin}
+            {prayerSections.map((section, index) => (
+              <section key={section.title || prayerId} className={index ? "mt-8" : undefined}>
+                {section.title && <h3 className="font-cinzel text-lg text-ancient-gold text-center mb-4">{section.title}</h3>}
+                <div className="prayer-grid">
+                  {showLatin && (
+                    <div className="prayer-column">
+                      <div className="prayer-content">
+                        <div
+                          lang="la"
+                          className={`prayer-latin ${textClassName}`}
+                          style={{ whiteSpace: "pre-wrap" }}
+                        >
+                          {section.latin}
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
-              )}
-              {showPortuguese && (
-                <div className={`prayer-column ${!latin ? "col-span-full" : ""}`}>
-                  <div className="prayer-content">
-                    <div
-                      lang="pt-BR"
-                      className={`prayer-portuguese ${textClassName}`}
-                    >
-                      {children}
+                  )}
+                  {showPortuguese && (
+                    <div className={`prayer-column ${!hasLatin ? "col-span-full" : ""}`}>
+                      <div className="prayer-content">
+                        <div
+                          lang="pt-BR"
+                          className={`prayer-portuguese ${textClassName}`}
+                        >
+                          {section.content}
+                        </div>
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
-              )}
-            </div>
+              </section>
+            ))}
 
             {note && (
               <p className="mt-5 pt-4 border-t border-ancient-gold/20 text-xs sm:text-sm text-parchment/60 font-inter leading-relaxed">
@@ -467,6 +478,12 @@ export default function DailyPrayersContent() {
               <Response kind="R.">Demos graças a Deus.</Response>
               <p><span className="font-semibold text-ancient-gold">Bênção.</span> O Senhor onipotente e misericordioso, Padre, Filho e Espírito Santo, nos abençoe e nos guarde.</p>
               <Response kind="R.">Amém.</Response>
+              <p>E as almas dos fiéis defuntos, pela misericórdia de Deus, descansem em paz.</p>
+              <Response kind="R.">Amém.</Response>
+              <Response kind="V.">Descanso eterno, dai-lhes, Senhor.</Response>
+              <Response kind="R.">E a luz perpétua os ilumine.</Response>
+              <Response kind="V.">Descansem em paz.</Response>
+              <Response kind="R.">Amém.</Response>
             </PrayerBlock>
 
             <PrayerBlock key="night-guardian-angel" prayerId="night-guardian-angel" title="Santo Anjo — Angele Dei" textClassName={textClassName} latin={la.guardianAngel}>
@@ -482,23 +499,39 @@ export default function DailyPrayersContent() {
               <Response>Dai-lhes, Senhor, o repouso eterno, e brilhe para eles a luz perpétua.</Response>
             </PrayerBlock>
 
-            <PrayerBlock key="night-marian-protection" prayerId="night-marian-protection" title="Súplica pela graça de uma boa morte" textClassName={textClassName} latin={la.marianProtection} note="Oração devocional fornecida pelo usuário, com revisão gramatical e tradução latina editorial.">
-              <p>Maria, minha Mãe Santíssima, pela graça que recebestes de Deus para serdes a Mãe do Filho de Deus, peço-Vos que me preserveis de todo mal e me alcanceis a graça de jamais morrer em pecado mortal. Rogai por mim, Mãe de misericórdia e esperança, para que, arrependido de meus pecados, eu possa receber os sacramentos antes de minha morte e entregar minha alma em paz nas mãos de Deus. Virgem Puríssima, refúgio dos pecadores, socorrei-me na última hora e conduzi-me à vida eterna.</p>
-              <p className="font-semibold text-ancient-gold">Ave, Maria.</p>
-              <p>Ave, Maria, cheia de graça, o Senhor é convosco; bendita sois vós entre as mulheres, e bendito é o fruto de vosso ventre, Jesus. Santa Maria, Mãe de Deus, rogai por nós, pecadores, agora e na hora de nossa morte. Amém.</p>
-            </PrayerBlock>
-
-            <PrayerBlock key="night-marian-purity" prayerId="night-marian-purity" title="Súplica à Imaculada Conceição" textClassName={textClassName} latin={la.marianPurity} note="Oração devocional fornecida pelo usuário, com tradução latina editorial.">
-              <p>Pela vossa pura e imaculada Conceição, Santíssima Maria, purificai o meu corpo, santificai a minha alma, iluminai a minha mente e fortificai a minha vontade.</p>
-              <p className="font-semibold text-ancient-gold">Ave, Maria.</p>
-              <p>Ave, Maria, cheia de graça, o Senhor é convosco; bendita sois vós entre as mulheres, e bendito é o fruto de vosso ventre, Jesus. Santa Maria, Mãe de Deus, rogai por nós, pecadores, agora e na hora de nossa morte. Amém.</p>
-            </PrayerBlock>
-
-            <PrayerBlock key="night-marian-consecration" prayerId="night-marian-consecration" title="Consagração a Nossa Senhora — O Domina mea" textClassName={textClassName} latin={la.marianConsecration}>
-              <p>Ó minha Senhora, ó minha Mãe, eu me ofereço todo a Vós e, em prova da minha devoção para convosco, Vos consagro neste dia os meus olhos, os meus ouvidos, a minha boca, o meu coração e todo o meu ser. E porque assim sou vosso, ó boa Mãe, guardai-me e defendei-me como coisa e propriedade vossa. Amém.</p>
-              <p className="font-semibold text-ancient-gold">Ave, Maria.</p>
-              <p>Ave, Maria, cheia de graça, o Senhor é convosco; bendita sois vós entre as mulheres, e bendito é o fruto de vosso ventre, Jesus. Santa Maria, Mãe de Deus, rogai por nós, pecadores, agora e na hora de nossa morte. Amém.</p>
-            </PrayerBlock>
+            <PrayerBlock
+              key="night-marian"
+              prayerId="night-marian"
+              title="Orações marianas"
+              textClassName={textClassName}
+              note="As duas primeiras orações devocionais foram fornecidas pelo usuário, com traduções latinas editoriais."
+              sections={[
+                {
+                  title: "Súplica pela graça de uma boa morte",
+                  latin: la.marianProtection,
+                  content: <>
+                    <p>Maria, minha Mãe Santíssima, pela graça que recebestes de Deus para serdes a Mãe do Filho de Deus, peço-Vos que me preserveis de todo mal e me alcanceis a graça de jamais morrer em pecado mortal. Rogai por mim, Mãe de misericórdia e esperança, para que, arrependido de meus pecados, eu possa receber os sacramentos antes de minha morte e entregar minha alma em paz nas mãos de Deus. Virgem Puríssima, refúgio dos pecadores, socorrei-me na última hora e conduzi-me à vida eterna.</p>
+                    <p className="font-semibold text-ancient-gold">Ave, Maria.</p>
+                  </>,
+                },
+                {
+                  title: "Súplica à Imaculada Conceição",
+                  latin: la.marianPurity,
+                  content: <>
+                    <p>Pela vossa pura e imaculada Conceição, Santíssima Maria, purificai o meu corpo, santificai a minha alma, iluminai a minha mente e fortificai a minha vontade.</p>
+                    <p className="font-semibold text-ancient-gold">Ave, Maria.</p>
+                  </>,
+                },
+                {
+                  title: "Consagração a Nossa Senhora — O Domina mea",
+                  latin: la.marianConsecration,
+                  content: <>
+                    <p>Ó minha Senhora, ó minha Mãe, eu me ofereço todo a Vós e, em prova da minha devoção para convosco, Vos consagro neste dia os meus olhos, os meus ouvidos, a minha boca, o meu coração e todo o meu ser. E porque assim sou vosso, ó boa Mãe, guardai-me e defendei-me como coisa e propriedade vossa. Amém.</p>
+                    <p className="font-semibold text-ancient-gold">Ave, Maria.</p>
+                  </>,
+                },
+              ]}
+            />
 
             <PrayerBlock key="night-sign" prayerId="night-sign" title="Sinal da Cruz" textClassName={textClassName} latin={la.closingSign}>
               <p>Em nome do Padre, e do Filho, e do Espírito Santo. Amém.</p>
