@@ -390,6 +390,19 @@ export default function DailyPrayersContent() {
             <PrayerBlock key={paschalTime ? "morning-antiphon-regina" : "morning-antiphon-ordinary"} prayerId={paschalTime ? "morning-antiphon-regina" : "morning-antiphon-ordinary"} title={paschalTime ? "Regina Caeli" : "Angelus"} textClassName={textClassName} latin={paschalTime ? la.regina : la.angelus} note={paschalTime ? "No Tempo Pascal, o Regina Caeli substitui o Angelus." : "A edição do missal registra indulgências ligadas à recitação devota do Angelus."}>
               {paschalTime ? <ReginaCaeliText /> : <AngelusText />}
             </PrayerBlock>
+
+            <PrayerBlock key="morning-marian-petitions" prayerId="morning-marian-petitions" title="Orações ao Puríssimo Coração de Maria" textClassName={textClassName} latin={la.morningMarianPetitions} note="Texto devocional tradicional adaptado de A Pérola das Virtudes (1906); tradução latina editorial.">
+              <p>Coração Imaculado de Maria, estou resolvido, por vosso amor, a repelir de mim neste dia todos os maus pensamentos. Ajudai-me, ó boa Mãe, a vencer todas as tentações.</p>
+              <p className="font-semibold text-ancient-gold">Ave, Maria.</p>
+              <p className="mt-4">Coração Imaculado de Maria, estou resolvido, por vosso amor, a não proferir neste dia palavra alguma indecente. Ó boa Mãe, purificai a minha língua.</p>
+              <p className="font-semibold text-ancient-gold">Ave, Maria.</p>
+              <p className="mt-4">Coração Imaculado de Maria, estou resolvido, por vosso amor, a guardar neste dia especial modéstia nas minhas ações. Rogai por mim, minha boa Mãe, para que em todas as minhas ações eu possa dar gosto ao vosso puríssimo Coração.</p>
+              <p className="font-semibold text-ancient-gold">Ave, Maria.</p>
+            </PrayerBlock>
+
+            <PrayerBlock key="morning-marian-consecration" prayerId="morning-marian-consecration" title="Consagração a Nossa Senhora — O Domina mea" textClassName={textClassName} latin={la.marianConsecration.replace(/\n\nAve María\.$/, "")}>
+              <p>Ó minha Senhora, ó minha Mãe, eu me ofereço todo a Vós e, em prova da minha devoção para convosco, Vos consagro neste dia os meus olhos, os meus ouvidos, a minha boca, o meu coração e todo o meu ser. E porque assim sou vosso, ó boa Mãe, guardai-me e defendei-me como coisa e propriedade vossa. Amém.</p>
+            </PrayerBlock>
           </>
         ) : (
           <>
