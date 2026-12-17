@@ -23,7 +23,6 @@ interface NovenaPrayerCardProps {
   image?: string | null;
 }
 
-
 function NovenaSectionList({
   content,
   typographyClasses,
@@ -239,7 +238,7 @@ export function NovenaPrayerCard({ prayer, novenaData, image }: NovenaPrayerCard
                       </span>
                     </button>
                     {isInitialPrayersOpen && (
-                                            <div className="pt-3">
+                      <div className="pt-3">
                         <NovenaSectionList
                           content={novenaData.initialPrayers}
                           typographyClasses={typographyClasses}
