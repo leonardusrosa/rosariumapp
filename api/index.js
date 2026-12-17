@@ -76,8 +76,8 @@ export default async function handler(req, res) {
       const ownerEmail = String(seed.ownerEmail || '').trim().toLowerCase();
       const title = String(seed.title || '').trim();
       const content = typeof seed.content === 'string' ? seed.content : '';
-      if (!ownerEmail || !title || !content ||
-          !/PRIMEIRO DIA[\\s\\S]*NONO DIA[\\s\\S]*CONSAGRAÇÃO AO MENINO JESUS NO NATAL/i.test(content)) {
+      if (!ownerEmail || !title || !content.includes('PRIMEIRO DIA') ||
+          !content.includes('NONO DIA') || !content.includes('CONSAGRAÇÃO AO MENINO JESUS NO NATAL')) {
         return res.status(400).json({ message: 'Invalid seed payload' });
       }
 
