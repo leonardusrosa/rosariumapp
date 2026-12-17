@@ -61,6 +61,56 @@ export default async function handler(req, res) {
       return res.json(liturgy);
     }
 
+    // Temporary, preview-only one-time seed. Remove immediately after the owner-scoped row is created.
+    if (url === '/api/_ops/seed-novena' && method === 'POST') {
+      res.setHeader('Cache-Control', 'private, no-store');
+      const rawSeed = process.env.ROSARIUM_ONE_TIME_SEED;
+      if (!rawSeed) return res.status(404).json({ message: 'Not found' });
+
+      let seed;
+      try { seed = JSON.parse(rawSeed); } catch { return res.status(503).json({ message: 'Seed configuration unavailable' }); }
+      if (!seed?.token || req.headers['x-rosarium-seed-token'] !== seed.token) {
+        return res.status(404).json({ message: 'Not found' });
+      }
+
+      const ownerEmail = String(seed.ownerEmail || '').trim().toLowerCase();
+      const title = String(seed.title || '').trim();
+      const content = typeof seed.content === 'string' ? seed.content : '';
+      if (!ownerEmail || !title || !content ||
+          !/PRIMEIRO DIA[\\s\\S]*NONO DIA[\\s\\S]*CONSAGRAÇÃO AO MENINO JESUS NO NATAL/i.test(content)) {
+        return res.status(400).json({ message: 'Invalid seed payload' });
+      }
+
+      const profile = await storage.getUserProfileByEmail(ownerEmail);
+      const userId = profile?.user_id || profile?.userId;
+      if (!userId) return res.status(404).json({ message: 'Owner profile not found' });
+
+      const existing = await storage.getUserCustomPrayers(userId);
+      const existingPrayer = existing.find((prayer) => prayer.title === title);
+      if (existingPrayer) {
+        if (existingPrayer.content !== content || existingPrayer.section !== 'ultima') {
+          return res.status(409).json({ message: 'A prayer with this title already exists with different content; no changes made.' });
+        }
+        return res.status(200).json({ status: 'already_exists', id: existingPrayer.id, section: existingPrayer.section });
+      }
+
+      const prayer = await storage.createCustomPrayer({
+        userId,
+        title,
+        content,
+        section: 'ultima',
+        isActive: true
+      });
+      return res.status(201).json({
+        status: 'created',
+        id: prayer.id,
+        title: prayer.title,
+        section: prayer.section,
+        ownerEmail,
+        contentLength: prayer.content.length
+      });
+    }
+
     res.setHeader('Cache-Control', 'private, no-store');
     if (url === '/api/auth/username-login' && method === 'POST') {
       const session = await signInByUsername(storage, req.body?.username, req.body?.password);
