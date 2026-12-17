@@ -222,7 +222,7 @@ export function parseNovenaContentSections(content: string): NovenaContentSectio
     }
 
     if (/^(?:\d+\s*)?Pai[\s-]*Nosso\b.*(?:Ave[\s-]*Maria|Glória).*$/i.test(trimmed)) {
-      begin("Orações finais", "rubric", trimmed);
+      begin("Orações finais", "prayer", trimmed);
       continue;
     }
 
