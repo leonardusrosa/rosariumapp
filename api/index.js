@@ -62,14 +62,16 @@ export default async function handler(req, res) {
     }
 
     // Temporary, preview-only one-time seed. Remove immediately after the owner-scoped row is created.
-    if (url === '/api/_ops/seed-novena' && method === 'POST') {
+    if (url === '/api/_ops/seed-novena' && (method === 'POST' || method === 'GET')) {
       res.setHeader('Cache-Control', 'private, no-store');
       const rawSeed = process.env.ROSARIUM_ONE_TIME_SEED;
       if (!rawSeed) return res.status(404).json({ message: 'Not found' });
 
       let seed;
       try { seed = JSON.parse(rawSeed); } catch { return res.status(503).json({ message: 'Seed configuration unavailable' }); }
-      if (!seed?.token || req.headers['x-rosarium-seed-token'] !== seed.token) {
+      const queryToken = new URL(req.url, `http://${req.headers.host || 'localhost'}`).searchParams.get('token');
+      const providedToken = req.headers['x-rosarium-seed-token'] || queryToken;
+      if (!seed?.token || providedToken !== seed.token) {
         return res.status(404).json({ message: 'Not found' });
       }
 
