@@ -13,6 +13,7 @@ import { useEffect, useState, useRef } from "react";
 import RosaryBeads from "./RosaryBeads";
 import { ChevronDown } from "lucide-react";
 import { parseNovena } from "@/lib/novenaParser";
+import { DEFAULT_CUSTOM_PRAYERS } from "@/lib/defaultCustomPrayers";
 import { NovenaPrayerCard } from "@/components/prayers/NovenaPrayerCard";
 import MysteryArtwork from "./MysteryArtwork";
 import { getMysteryArtwork } from "@/lib/mysteryArtwork";
@@ -176,9 +177,12 @@ export default function PrayerContent({
     );
   };
 
-  // Filter custom prayers by section
+  // Combine account-specific prayers with built-in custom-style prayers.
   const getCustomPrayersForSection = (sectionType: string) => {
-    return customPrayers.filter(prayer => prayer.section === sectionType);
+    const userPrayers = customPrayers.filter(prayer => prayer.section === sectionType);
+    return sectionType === "ultima"
+      ? [...userPrayers, ...DEFAULT_CUSTOM_PRAYERS]
+      : userPrayers;
   };
 
   // Filter prayers by day of week conditions and selected Angelus/Regina Coeli
