@@ -61,7 +61,7 @@ export default async function handler(req, res) {
       return res.json(liturgy);
     }
 
-        res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Cache-Control', 'private, no-store');
     if (url === '/api/auth/username-login' && method === 'POST') {
       const session = await signInByUsername(storage, req.body?.username, req.body?.password);
       return session ? res.json(session) : res.status(401).json({message:'Usuário ou senha inválidos.'});
