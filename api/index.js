@@ -69,30 +69,6 @@ export default async function handler(req, res) {
         return res.status(404).json({ message: 'Not found' });
       }
 
-      const requestUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-      if (requestUrl.searchParams.get('action') === 'list-usernames') {
-        const { data, error } = await storage.ensureSupabase()
-          .from('user_profiles')
-          .select('username')
-          .limit(100);
-        if (error) throw error;
-        return res.json({ usernames: (data || []).map((profile) => profile.username).filter(Boolean) });
-      }
-
-      if (requestUrl.searchParams.get('action') === 'profile-summary') {
-        const username = requestUrl.searchParams.get('username');
-        if (!['cabrita', 'cabrita_dummy_biblio'].includes(username)) {
-          return res.status(400).json({ message: 'Username not allowed' });
-        }
-        const profile = await storage.getUserProfileByUsername(username);
-        return res.json({
-          profile: profile ? {
-            username: profile.username,
-            displayName: profile.display_name || null,
-            email: profile.email || null
-          } : null
-        });
-      }
       const ownerUsername = String(process.env.ROSARIUM_NOVENA_OWNER_USERNAME || '').trim().toLowerCase();
       const title = "Novena de Natal (16–24 de dezembro)";
       if (!ownerUsername || !title || !content.includes('PRIMEIRO DIA') ||
