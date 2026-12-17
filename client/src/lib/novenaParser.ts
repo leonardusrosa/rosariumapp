@@ -191,6 +191,16 @@ export function parseNovenaContentSections(content: string): NovenaContentSectio
       continue;
     }
 
+    // The source novena includes an explanatory parenthetical under this heading.
+    // Keep it as the subtitle rather than mixing it into the antiphon prayer itself.
+    if (current?.kind === "antiphon" && !current.content.trim()) {
+      const startsAntiphonNote = /^\((?:do dia\s+\d+\s+ao\s+\d+|.*antífonas?\s+Ó).*$/i.test(trimmed);
+      if (startsAntiphonNote) {
+        current.subtitle = [current.subtitle, trimmed].filter(Boolean).join("\n");
+        continue;
+      }
+    }
+
     const spokenAntiphon = trimmed.match(/^Antífona\s*\[dizer\]\s*:{1,2}\s*(.*)$/i);
     if (spokenAntiphon) {
       begin("Antífona em português", "antiphon", spokenAntiphon[1]);
