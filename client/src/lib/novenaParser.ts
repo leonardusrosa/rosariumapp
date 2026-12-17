@@ -170,9 +170,10 @@ export function parseNovenaContentSections(content: string): NovenaContentSectio
       continue;
     }
 
-    const scripture = trimmed.match(/^Texto\s+Bíblico\s*:\s*(.*)$/i);
+    const scripture = trimmed.match(/^Texto\s+Bíblico(?:\s*\(([^)]*)\))?\s*:\s*(.*)$/i);
     if (scripture) {
-      begin("Leitura bíblica", "scripture", "", scripture[1]);
+      const subtitle = [scripture[1], scripture[2]].filter(Boolean).join(" · ") || undefined;
+      begin("Leitura bíblica", "scripture", "", subtitle);
       continue;
     }
 
@@ -220,7 +221,7 @@ export function parseNovenaContentSections(content: string): NovenaContentSectio
       continue;
     }
 
-    if (/^Pai[\s-]*Nosso\b.*(?:Ave[\s-]*Maria|Glória).*$/i.test(trimmed)) {
+    if (/^(?:\d+\s*)?Pai[\s-]*Nosso\b.*(?:Ave[\s-]*Maria|Glória).*$/i.test(trimmed)) {
       begin("Orações finais", "rubric", trimmed);
       continue;
     }
