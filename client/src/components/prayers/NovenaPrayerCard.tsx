@@ -10,7 +10,7 @@ import { ChevronDown, Sparkles, ChevronRight, Check } from "lucide-react";
 import { useFontSize } from "@/hooks/useFontSize";
 import { useNovenaDay } from "@/hooks/useNovenaDay";
 import { NovenaDaySelector } from "./NovenaDaySelector";
-import type { NovenaData } from "@/lib/novenaParser";
+import { parseNovenaContentSections, type NovenaData } from "@/lib/novenaParser";
 
 interface NovenaPrayerCardProps {
   prayer: {
@@ -21,6 +21,83 @@ interface NovenaPrayerCardProps {
   };
   novenaData: NovenaData;
   image?: string | null;
+}
+
+function NovenaSectionList({
+  content,
+  typographyClasses,
+}: {
+  content: string;
+  typographyClasses: string;
+}) {
+  const sections = parseNovenaContentSections(content);
+
+  if (!sections.length) {
+    return (
+      <div className={`prayer-portuguese ${typographyClasses} whitespace-pre-line`}>
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      {sections.map((section, index) => {
+        if (section.kind === "rubric") {
+          return (
+            <p
+              key={`rubric-${index}`}
+              className="px-2 py-1 text-center text-xs sm:text-sm italic leading-relaxed text-parchment/65"
+            >
+              {section.content}
+            </p>
+          );
+        }
+
+        const surfaceClass =
+          section.kind === "magnificat"
+            ? "bg-cathedral-dark/35 border-ancient-gold/30"
+            : section.kind === "prayer"
+              ? "bg-cathedral-dark/25 border-ancient-gold/25"
+              : "bg-cathedral-dark/15 border-ancient-gold/15";
+        const bodyClass =
+          section.kind === "hymn"
+            ? "font-lora italic text-center"
+            : section.kind === "magnificat"
+              ? "text-center"
+              : section.kind === "antiphon"
+                ? "font-lora italic"
+                : section.kind === "scripture" || section.kind === "prayer"
+                  ? "font-lora"
+                  : "";
+
+        return (
+          <section
+            key={`${section.kind}-${index}`}
+            className={`rounded-xl border p-4 sm:p-5 ${surfaceClass} ${section.kind === "hymn" ? "text-center" : ""}`}
+          >
+            <header className="mb-2">
+              <h4 className="font-cinzel text-[11px] sm:text-xs font-semibold uppercase tracking-widest text-ancient-gold/90">
+                {section.title}
+              </h4>
+              {section.subtitle && (
+                <p className="mt-1 text-[11px] leading-relaxed italic text-parchment/55">
+                  {section.subtitle}
+                </p>
+              )}
+            </header>
+            {section.content && (
+              <div
+                className={`prayer-portuguese ${typographyClasses} whitespace-pre-line leading-relaxed text-parchment/90 ${bodyClass}`}
+              >
+                {section.content}
+              </div>
+            )}
+          </section>
+        );
+      })}
+    </div>
+  );
 }
 
 export function NovenaPrayerCard({ prayer, novenaData, image }: NovenaPrayerCardProps) {
@@ -78,10 +155,9 @@ export function NovenaPrayerCard({ prayer, novenaData, image }: NovenaPrayerCard
                 referrerPolicy="no-referrer"
                 className="block mx-auto max-w-full max-h-[420px] w-auto rounded-lg object-contain mb-6" />
             )}
-            {/* View Mode: Raw full text */}
+            {/* View Mode: Full novena, organized by day and liturgical section */}
             {viewMode === "full" ? (
-              <div className="space-y-4">
-                {/* Selector placed at top in full mode for quick toggle back */}
+              <div className="space-y-5">
                 <NovenaDaySelector
                   totalDays={novenaData.totalDays}
                   selectedDay={selectedDay}
@@ -93,18 +169,50 @@ export function NovenaPrayerCard({ prayer, novenaData, image }: NovenaPrayerCard
                   viewMode={viewMode}
                   onToggleViewMode={setViewMode}
                 />
-                <div className="prayer-grid">
-                  <div className="prayer-column col-span-2">
-                    <div className="prayer-content">
-                      <div
-                        className={`prayer-portuguese ${typographyClasses}`}
-                        style={{ whiteSpace: "pre-wrap" }}
-                      >
-                        {prayer.content}
-                      </div>
-                    </div>
-                  </div>
-                </div>
+
+                {novenaData.initialPrayers && (
+                  <section className="rounded-xl border border-ancient-gold/20 bg-cathedral-dark/25 p-4 sm:p-5">
+                    <h3 className="mb-3 text-center font-cinzel text-sm font-semibold tracking-wide text-ancient-gold">
+                      Apresentação
+                    </h3>
+                    <NovenaSectionList
+                      content={novenaData.initialPrayers}
+                      typographyClasses={typographyClasses}
+                    />
+                  </section>
+                )}
+
+                {novenaData.days.map((day) => (
+                  <section
+                    key={day.dayNumber}
+                    className="rounded-xl border border-ancient-gold/25 bg-cathedral-dark/30 p-4 sm:p-6"
+                  >
+                    <header className="mb-5 border-b border-ancient-gold/20 pb-3 text-center">
+                      <p className="mb-1 font-cinzel text-[11px] uppercase tracking-widest text-ancient-gold/70">
+                        Dia {day.dayNumber} de {novenaData.totalDays}
+                      </p>
+                      <h3 className="font-cinzel text-lg font-medium text-ancient-gold">
+                        ✠ {day.title} ✠
+                      </h3>
+                    </header>
+                    <NovenaSectionList
+                      content={day.content}
+                      typographyClasses={typographyClasses}
+                    />
+                  </section>
+                ))}
+
+                {novenaData.closingPrayers && (
+                  <section className="rounded-xl border border-ancient-gold/30 bg-cathedral-dark/35 p-4 sm:p-6">
+                    <h3 className="mb-4 text-center font-cinzel text-sm font-semibold tracking-wide text-ancient-gold">
+                      ✠ Orações finais ✠
+                    </h3>
+                    <NovenaSectionList
+                      content={novenaData.closingPrayers}
+                      typographyClasses={typographyClasses}
+                    />
+                  </section>
+                )}
               </div>
             ) : (
               /* View Mode: Day-by-Day */
@@ -118,7 +226,7 @@ export function NovenaPrayerCard({ prayer, novenaData, image }: NovenaPrayerCard
                       className="w-full flex items-center justify-between pb-2 border-b border-ancient-gold/15 cursor-pointer group text-left"
                     >
                       <h3 className="font-cinzel text-xs sm:text-sm font-semibold text-ancient-gold tracking-wide group-hover:text-ancient-gold/80 transition-colors">
-                        ✠ Orações Iniciais para Todos os Dias
+                        ✠ Apresentação
                       </h3>
                       <span className="text-[11px] font-cinzel text-ancient-gold/70 flex items-center gap-1 group-hover:text-ancient-gold transition-colors">
                         <span>{isInitialPrayersOpen ? "Recolher" : "Expandir"}</span>
@@ -130,11 +238,11 @@ export function NovenaPrayerCard({ prayer, novenaData, image }: NovenaPrayerCard
                       </span>
                     </button>
                     {isInitialPrayersOpen && (
-                      <div
-                        className={`prayer-portuguese text-parchment/90 pt-3 ${typographyClasses}`}
-                        style={{ whiteSpace: "pre-wrap" }}
-                      >
-                        {novenaData.initialPrayers}
+                      <div className="pt-3">
+                        <NovenaSectionList
+                          content={novenaData.initialPrayers}
+                          typographyClasses={typographyClasses}
+                        />
                       </div>
                     )}
                   </div>
@@ -167,12 +275,10 @@ export function NovenaPrayerCard({ prayer, novenaData, image }: NovenaPrayerCard
                       </h3>
                     </div>
 
-                    <div
-                      className={`prayer-portuguese font-lora italic text-parchment leading-relaxed ${typographyClasses}`}
-                      style={{ whiteSpace: "pre-wrap" }}
-                    >
-                      {currentDay.content}
-                    </div>
+                    <NovenaSectionList
+                      content={currentDay.content}
+                      typographyClasses={typographyClasses}
+                    />
 
                     {/* Completion / Advance Action Button */}
                     <div className="text-center pt-5 mt-6 border-t border-ancient-gold/20">
@@ -212,12 +318,10 @@ export function NovenaPrayerCard({ prayer, novenaData, image }: NovenaPrayerCard
                         ✠ Orações Finais ✠
                       </h3>
                     </div>
-                    <div
-                      className={`prayer-portuguese text-parchment/90 ${typographyClasses}`}
-                      style={{ whiteSpace: "pre-wrap" }}
-                    >
-                      {novenaData.closingPrayers}
-                    </div>
+                    <NovenaSectionList
+                      content={novenaData.closingPrayers}
+                      typographyClasses={typographyClasses}
+                    />
                   </div>
                 )}
               </div>
