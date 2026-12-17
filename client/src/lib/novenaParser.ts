@@ -132,7 +132,6 @@ export function parseNovenaContentSections(content: string): NovenaContentSectio
   const sections: NovenaContentSection[] = [];
   const leadingLines: string[] = [];
   let current: NovenaContentSection | null = null;
-  let collectingAntiphonNote = false;
 
   const flush = () => {
     if (!current) return;
@@ -192,25 +191,31 @@ export function parseNovenaContentSections(content: string): NovenaContentSectio
       continue;
     }
 
-    // The source novena includes an explanatory parenthetical under this heading.
-    // Keep it as the subtitle rather than mixing it into the antiphon prayer itself.
-    if (collectingAntiphonNote && current?.kind === "antiphon") {
+    // Keep a wrapped explanatory parenthetical attached to the antiphon subtitle.
+    // Check the subtitle itself: the first line may already have been captured inline
+    // on the "Antífona do Magnificat" heading, so the continuation will not start with "(".
+    if (
+      current?.kind === "antiphon" &&
+      current.subtitle?.trim().startsWith("(") &&
+      !/\)\s*:?\s*$/.test(current.subtitle) &&
+      !current.content.trim()
+    ) {
       const nextSectionHeading = /^(?:Texto\s+Bíblico|Hino\b|Antífona\b|Oremos\b|Oração\b|\[Fazer o sinal da cruz\]|Pai[\s-]*Nosso\b)/i.test(trimmed);
       if (!nextSectionHeading) {
         current.subtitle = [current.subtitle, trimmed].filter(Boolean).join(" ");
-        if (/\)\s*:?\s*$/.test(trimmed)) collectingAntiphonNote = false;
         continue;
       }
-      collectingAntiphonNote = false;
     }
 
-    if (current?.kind === "antiphon" && !current.content.trim()) {
-      const startsAntiphonNote = /^\((?:do dia\s+\d+\s+ao\s+\d+|.*antífonas?\s+Ó).*$/i.test(trimmed);
-      if (startsAntiphonNote) {
-        current.subtitle = [current.subtitle, trimmed].filter(Boolean).join(" ");
-        collectingAntiphonNote = !/\)\s*:?\s*$/.test(trimmed);
-        continue;
-      }
+    // Also capture a parenthetical that begins on a separate line after the heading.
+    if (
+      current?.kind === "antiphon" &&
+      !current.content.trim() &&
+      !current.subtitle?.trim() &&
+      /^\((?:do dia\s+\d+\s+ao\s+\d+|.*antífonas?\s+Ó).*$/i.test(trimmed)
+    ) {
+      current.subtitle = trimmed;
+      continue;
     }
 
     const spokenAntiphon = trimmed.match(/^Antífona\s*\[dizer\]\s*:{1,2}\s*(.*)$/i);
