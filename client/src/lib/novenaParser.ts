@@ -29,7 +29,7 @@ const DAY_PATTERNS: DayPattern[] = [
   { num: 9, regex: /(?:^|\n)\s*(?:[•\-\*]\s*)?(?:9[º°ªa]?\s*Dia|Dia\s*9|Nono\s*Dia)\b[^\n]*/i },
 ];
 
-const CLOSING_PATTERN = /(?:^|\n)\s*(?:[•\-\*]\s*)?(?:Oraç(?:ão|ões)\s+Fina(?:l|is)|Conclusão|Oraç(?:ão|ões)\s+para\s+todos\s+os\s+dias(?:\s+depois)?)\b[^\n]*/i;
+const CLOSING_PATTERN = /(?:^|\n)\s*(?:[•\-\*]\s*)?(?:Oraç(?:ão|ões)\s+Fina(?:l|is)|Conclusão|Oraç(?:ão|ões)\s+para\s+todos\s+os\s+dias(?:\s+depois)?|Consagração(?:\s+ao\s+Menino\s+Jesus(?:\s+no\s+Natal)?)?)\b[^\n]*/i;
 
 export function parseNovena(content: string): NovenaData | null {
   if (!content || typeof content !== 'string') return null;
