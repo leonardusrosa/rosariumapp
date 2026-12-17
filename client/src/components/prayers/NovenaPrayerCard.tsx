@@ -276,7 +276,7 @@ export function NovenaPrayerCard({ prayer, novenaData, image }: NovenaPrayerCard
                       </h3>
                     </div>
 
-                                        <NovenaSectionList
+                    <NovenaSectionList
                       content={currentDay.content}
                       typographyClasses={typographyClasses}
                     />
@@ -319,7 +319,7 @@ export function NovenaPrayerCard({ prayer, novenaData, image }: NovenaPrayerCard
                         ✠ Orações Finais ✠
                       </h3>
                     </div>
-                                        <NovenaSectionList
+                    <NovenaSectionList
                       content={novenaData.closingPrayers}
                       typographyClasses={typographyClasses}
                     />
